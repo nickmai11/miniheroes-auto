@@ -153,7 +153,7 @@ def run(account):
             if purple_screens >= 2: break                 # only the top silver rows (~10 spots)
             swipe(540, 1500, 540, 700, 600); time.sleep(1.5)
         # empties seen, none taken: our accounts scan the same map at once and the first ones there take them (Gambler,
-        # Kong, Dminor 2026-11-26: 9 seen, 0 taken; the re-run minutes later took one of the spots the others had left)
+        # Kong, bishop1 2026-11-26: 9 seen, 0 taken; the re-run minutes later took one of the spots the others had left)
         # -> one more scan in this visit, not MANUAL + a re-run = Canyon closed and reopened (Nick 2026-11-26)
         if scan or not seen: break
         print(f'{seen} empty platforms seen, none could be taken (taken first by others) -> scanning once more', flush=True)

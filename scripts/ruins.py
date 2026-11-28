@@ -44,7 +44,7 @@ def tone(c):
     """Brightness of a tile edge that shows theme ground (unexplored or explorable), None for explored ground, the
     outside, wood and grey sprites. Measured 2026-11-26, unexplored / explorable: Clearwater (41,69,41) / (107,169,99),
     Frozen Cliff (25,49,74) / (66,116,178), Amethyst Cavern (16,24,41) / (49,61,99), Divine Battleground (33,32,41) /
-    (90,77,107) - the last two read as nothing / unexplored with the first fixed thresholds (Kong, Tiger, Kratos, Dminor)."""
+    (90,77,107) - the last two read as nothing / unexplored with the first fixed thresholds (Kong, Tiger, Kratos, bishop1)."""
     v, d = max(c), max(c) - min(c)
     if v < 30 or near(c, HOLE, 6) or near(c, OUT, 6) or near(c, WOOD, 25): return None
     return v if d >= 20 or (v < 50 and d >= 8) else None
@@ -69,7 +69,7 @@ def edge(im, r, k):
 
 def wood(im, r, k):
     """Wood-coloured dots on the tile: a roadblock 39-44 of 81, a gold sack 24-29, the start pedestal 33 (Kong II,
-    Kratos, Dminor 2026-11-26)."""
+    Kratos, bishop1 2026-11-26)."""
     x, y = centre(r, k)
     return sum(near(im.getpixel((x + dx, y + dy)), WOOD, 30) for dx in range(-40, 41, 10) for dy in range(-40, 41, 10))
 
@@ -160,7 +160,7 @@ def coverable(t):
 
 def use(card, t, have):
     """Card -> the screen dims and the card opens with its name -> the tile: roadblock / monster gone, count -1
-    (Fireball: Dminor 2026-11-26, 'Instantly removes the selected roadblock, usable only in this exploration')."""
+    (Fireball: bishop1 2026-11-26, 'Instantly removes the selected roadblock, usable only in this exploration')."""
     tap_wait(CARDS[card], 1780); wait(card, 5)
     tap_wait(*centre(*t)); time.sleep(2)                           # fire / lightning animation
     im = grab(); left = cards(im)[card]
@@ -218,7 +218,7 @@ def explore():
         if find(b, BUY): tap_wait(938, 636); return 'stamina'   # the 200-diamond offer: X, never Confirm
         if find(b, r'Mysterious Cave'):                           # a side room a tile led into: collect its crystal loot, then the portal back (Nick 2026-11-27)
             collect_cave(); continue
-        if find(b, r'Special Event'):                             # an NPC's request popup (Wizard's Request, Dminor 2026-11-26): X - the floors first
+        if find(b, r'Special Event'):                             # an NPC's request popup (Wizard's Request, bishop1 2026-11-26): X - the floors first
             tap_wait(988, 240); time.sleep(1); log('    Special Event popup closed'); continue
         if find(b, r'^Battle$') and find(b, r'Quick Deploy'):     # a monster's lineup screen: fight it (2 stamina)
             if (stamina(b) or 0) < 2: tap_wait(92, 1810); return 'stamina'
@@ -228,7 +228,7 @@ def explore():
             if not won: raise Stop(f'floor {floor}: lost the monster fight')
             continue
         if find(b, r'Congratulations'): time.sleep(0.7); continue   # a reward's toast lies across the tiles: read once it's gone
-        if find(b, r'^Floor \d$', (300, 780, 780, 1120)): time.sleep(0.7); continue   # a new floor's name banner lies across rows 4-6 (Dminor: a tile under it read as the target)
+        if find(b, r'^Floor \d$', (300, 780, 780, 1120)): time.sleep(0.7); continue   # a new floor's name banner lies across rows 4-6 (bishop1: a tile under it read as the target)
         f = next((int(m[1]) for *_, t in b if (m := re.search(r'Floor (\d).?3\b', t))), None)
         st = stamina(b)
         if f is None or st is None: raise Stop(f'not a ruin floor: {joined(b)[:200]}')

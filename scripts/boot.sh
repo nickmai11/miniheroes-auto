@@ -67,8 +67,8 @@ up() {   # <index>: open the instance, wait for Android -> sets port name s; 1 =
 boot() {
   local i=$1 port name s
   # tasks run at 30 fps, every instance incl. Kong/Cmajor; back to 60 when the task is done (Nick 2026-11-13).
-  # The fps cap applies live (< 30 is ignored); 1 core = default, applies at instance start (Nick 2026-11-17).
-  "$M" config "$i" --setting '{"maxFpsLimit":30,"vmCpuCount":1}' >/dev/null 2>&1
+  # The fps cap applies live (< 30 is ignored); 2 cores, applies at instance start (Nick 2026-11-28; was 1).
+  "$M" config "$i" --setting '{"maxFpsLimit":30,"vmCpuCount":2}' >/dev/null 2>&1
   # never give up on an instance (Nick 2026-11-21): Android not up -> close + open it again, max MAX_RELAUNCHES
   local r
   for r in $(seq $MAX_RELAUNCHES); do

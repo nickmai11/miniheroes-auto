@@ -64,7 +64,7 @@ def chat(request=True):
         # Boudior 2026-11-13: no timer, yet Request was still green with its red "!" (a tap on it sent it) -> fixed
         # point if OCR misses the label, and a 2nd tap after 6 s; a grey Request (cooldown / own request open) ignores taps
         r = find(boxes, r'Request', (150, 1560, 520, 1760)) or (340, 1660)
-        for i in range(24):   # 6 s per tap: Dminor 2026-11-12 read no timer in 3 s, yet the request was sent (05:41 left 19 min later)
+        for i in range(24):   # 6 s per tap: bishop1 2026-11-12 read no timer in 3 s, yet the request was sent (05:41 left 19 min later)
             if i % 12 == 0: tap_wait(*r)
             cd = cooldown()
             if cd: break

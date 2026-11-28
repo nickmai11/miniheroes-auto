@@ -1,6 +1,9 @@
 # Account groups (Nick, 2026-10-27). "group 1" / "group 2" in a request means these accounts.
-group1: [aminor, cmajor, pawn2, dminor, kong, pawn1]
+group1: [aminor, cmajor, pawn2, bishop1, kong, pawn1]
 group2: [knight2, knight1, tiger]
-internal: [aminor, knight1, pawn2, cmajor, knight2, dminor, kong, tiger, pawn1, gambler, kratos, boudior]   # kratos + boudior added 2026-11-12 (Nick)
+internal: [aminor, knight1, pawn2, cmajor, knight2, bishop1, kong, tiger, pawn1, gambler, kratos, boudior]   # kratos + boudior added 2026-11-12 (Nick)
 external: [seabze, cris, wyck, pupu, cino, swayze, freak]
-ct: [cris, pupu, gambler, kong, cmajor]
+# Crystal Throne order groups (Nick 2026-11-29: ct1/ct2/ct3; was `ct:` = cris, pupu, gambler, kong, cmajor)
+ct1: [cmajor, kong, wyck, gambler]
+ct2: [knight2, knight1, bishop1, pawn2, pupu, swayze]
+ct3: [pawn1, cris]

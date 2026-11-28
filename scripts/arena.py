@@ -78,7 +78,7 @@ def stop(msg):
 def main(account):
     cfg = open(os.path.join(HERE, '..', 'accounts', account + '.yaml')).read()
     tribe = re.search(r'arena:\s*\n\s+tribe:\s*(.+)', cfg).group(1).strip()
-    # arena.attack: all (Knight II, Knight I, Dminor) | non_tribemate (default) — Nick 2026-11-20; own accounts never, either way
+    # arena.attack: all (Knight II, Knight I, bishop1) | non_tribemate (default) — Nick 2026-11-20; own accounts never, either way
     mode = (re.search(r'^\s+attack:\s*(\w+)', cfg, re.M) or [None, 'non_tribemate'])[1]
     files = ['own_accounts.txt'] + ([] if mode == 'all' else [f'tribe_{tribe.lower().replace(" ", "_")}.txt'])
     print(f'mode {mode}: no-attack {" + ".join(files)}', flush=True)

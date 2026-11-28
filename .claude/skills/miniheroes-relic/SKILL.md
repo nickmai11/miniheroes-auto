@@ -60,7 +60,7 @@ arrow `(80,1820)`). Screenshot before retrying anything.
 - Dirt = 1 hit. Stone = 2 hits (cracked after the 1st; one stayed cracked after 2 — Knight II 2026-10-30). Items = 1 hit.
 - Digging a bottom-row tile scrolls the board up one row (new bottom row appears). Each dig = 1 shovel and +1 on
   the "Mine N more times" bar. Shovel cap 150 or 100 per account (the counter shows it); regen past the cap is lost.
-- Pickaxe tile = usually a shovel back (net 0); once Legend Spiritstone ×50 for a real shovel (Dminor 2026-10-31).
+- Pickaxe tile = usually a shovel back (net 0); once Legend Spiritstone ×50 for a real shovel (bishop1 2026-10-31).
 - **Multi-square chest** = one big golden-framed chest over 2/4/6 tiles. Tap any of its tiles once lit → "Congratulations"
   popup, **Tap anywhere to close** (Aminor 2026-10-31: 104 gems + 1040 red gems + 3 tokens — currency, no relic); the
   area then stays a golden pit that counts as empty. One 2-square chest in the top row never opened (3 taps no-op) —
@@ -153,7 +153,7 @@ shard 1–2; shards sharing a tunnel split the cost — the script credits every
 **Routes collect on the way** (Nick 2026-11-04, Chien Than): of two routes of the same cost, take the one through
 shards/chests — the search treats item tiles as free to pass, so a 5-dig bottom row with 2 shards beats a 5-dig tunnel
 past 2 gold chests (and bottom-row digs reveal rows on the way). Of two routes of the same cost, the one that digs a **bottom-row** tile wins — it reveals a row as
-well (Dminor 2026-11-05, Nick: the dirt above a shard was dug while the bottom tile beside the shaft reached it just the same). **The shovels left never shorten a route** (Nick 2026-11-04: shovels recover over time; a half-dug tunnel is
+well (bishop1 2026-11-05, Nick: the dirt above a shard was dug while the bottom tile beside the shaft reached it just the same). **The shovels left never shorten a route** (Nick 2026-11-04: shovels recover over time; a half-dug tunnel is
 continued by the next run).
 
 **Every dig needs a target** (Nick 2026-10-31, "gone wild"): each dig is either on the cheapest route to a named item

@@ -275,7 +275,7 @@ Mapped 2026-10-26 on Cmajor via ADB. **Device coords (1080×1920)**; window coor
 
 Goal: spend every free ticket attacking the **topmost attackable** opponent — Nick, 2026-10-27; Crash, or Challenge only
 when the opponent's CP is below ours (Nick, 2026-11-04). **Two modes** (`arena.attack`, Nick 2026-11-20):
-`non_tribemate` (default) = skip our tribe; `all` (Knight II, Knight I, Dminor, every day) = tribemates too. Either way never
+`non_tribemate` (default) = skip our tribe; `all` (Knight II, Knight I, bishop1, every day) = tribemates too. Either way never
 Nick's own accounts (`accounts/own_accounts.txt`) and never an opponent **200+ arena points below ours**.
 
 1. **Tribe roster:** members are fixed (Nick, 2026-10-26). Use the saved list in `accounts/tribe_<name>.txt`;
@@ -382,7 +382,7 @@ shows a greyed one on a fresh map — it used to log a false "swept"), else clim
 marker (`floor_marker()`: flags have yellow stripes too, told apart by their red ones); a far weaker floor wins on the
 node tap itself (no popup, straight to the bonus screen); bonus/replace picked by the rules below via OCR. A loss → MANUAL.
 Timing (2026-11-08, Lava Cave on all 8): the map keeps panning after a floor and the bonus cards slide in — a frame read mid-move put the marker at (727,458) and every offered card's tier at −1 ("replace screen unreadable") → `stable_marker()` (2 reads 0.5 s apart within 12 px, one re-read before giving up) and `bonus_pick()` re-reads until every rarity label is in place. The marker's yellow must be read with G > 175 and no red-neighbour filter (the lava is red; the flags' darker stripes stay out).
-Also 2026-11-08: a bonus screen left pending (the run died on it) comes back when the map is re-entered and hides the marker → `floor_marker()` saw none and the step logged "all floors won" on Knight I/Dminor/Cmajor with floors left; the climb now resolves a pending Select/Replace screen first. With all 10 flags up a flag's gold stripe used to read as the marker (Cmajor) → the marker must be a ≥ 30-sample blob. The **Defeat** screen has no Confirm — "Challenge again" + "Tap anywhere to close" → dismiss `(540,120)`, MANUAL `floor N LOST`, never Challenge again.
+Also 2026-11-08: a bonus screen left pending (the run died on it) comes back when the map is re-entered and hides the marker → `floor_marker()` saw none and the step logged "all floors won" on Knight I/bishop1/Cmajor with floors left; the climb now resolves a pending Select/Replace screen first. With all 10 flags up a flag's gold stripe used to read as the marker (Cmajor) → the marker must be a ≥ 30-sample blob. The **Defeat** screen has no Confirm — "Challenge again" + "Tap anywhere to close" → dismiss `(540,120)`, MANUAL `floor N LOST`, never Challenge again.
 
 Sweep only exists for a while after a full clear (Nick: ~7 days); when the map rotates (2026-10-27:
 Ice Citadel → **Lava Cave**) there's no Sweep and you **attack from floor 1**. Mapped on Cmajor, ADB device coords.
@@ -838,13 +838,13 @@ token, ticket, draw, coin or key, even free ones — just claim what's given. Ba
   centre is the reward icon and doesn't close it (`close_reward()`).
 - **Main-screen banner dots** (`banner_dots()`, the events step's last check): **Storm Battlefield**'s dot is visit-only —
   nothing to claim (Rewards all ticked, ticket + = used video / 30 gems), it clears after opening the banner screen; the
-  **Weekly Event** banner (named by its "4d 0h" timer) can keep a dot a few seconds after its hub claim (Dminor +
+  **Weekly Event** banner (named by its "4d 0h" timer) can keep a dot a few seconds after its hub claim (bishop1 +
   pawn1 2026-11-12). `events()` runs the **storm step again** (tickets + Rewards — Nick 2026-11-26: a leftover dot is probably Storm's; Knight I had 2/5 tickets back and a rank reward; was a bare visit) on **any** banner dot (the 2nd card rotates Storm / **Dragon Temple**, so
   a dot is named by whichever face showed — Tiger 2026-11-14) and re-reads once before calling it MANUAL. **Crystal
   Throne** (same slot as Tribe Clash) is skipped like Tribe Clash: its dot = the free Value Pack, claimed by the later
   `tribe_clash_packs` step. **Dragon Temple** (opens every few days; 2nd tab of the Storm screen) = a PvP ladder: Challenge
-  the players ranked just above you, tickets top-left (Dminor 6), "Reward for 100 place". **Unmapped, not in the dailies
-  — ask Nick.** Its dot stays while tickets are left (Dminor 2026-11-14 → MANUAL); Knight II's cleared on a visit.
+  the players ranked just above you, tickets top-left (bishop1 6), "Reward for 100 place". **Unmapped, not in the dailies
+  — ask Nick.** Its dot stays while tickets are left (bishop1 2026-11-14 → MANUAL); Knight II's cleared on a visit.
   Each face has its own dot, so `banner_dots()` reads frames for 8 s, not one; a dot counts only when 2 frames in a row show it (a card sliding by drags its art's red through the box for one frame — Knight I 2026-11-26, Dragon Temple → `banner Opens in 23h20m`).
   Step line (Nick 2026-11-14: report only what's wrong): `OK events: no red dot left` / `MANUAL red dots left: [...]`;
   the claims go to an indented `claimed: …` log line.
@@ -1077,7 +1077,7 @@ High to Low / 4 except Cmajor). The game's own default is 4 / High to Low, so ea
   A fight can start between Join and the Auto Deploy tap → the dialog never opens → exit, Join again.
   Don't re-tap Join while the arena loads: the spot lands on the pool's big **Deploy** button (manual deploy panel).
 - The sprites value is a lone digit: OCR misses it on some frames — read the settled dialog, retry on an enlarged crop.
-- **Manual deploy** (Nick, 2026-11-11: Auto Deploy says no free attempts but the day isn't at +40 — Knight I/Chien Than/Dminor/pawn1
+- **Manual deploy** (Nick, 2026-11-11: Auto Deploy says no free attempts but the day isn't at +40 — Knight I/Chien Than/bishop1/pawn1
   +39, Knight II +38): the pool's big **Deploy** `(540,1640)` → panel of own pets. Free attempts are **per pet**: a card with
   **Free Attempts: N** under it deploys free (they sort first); the others show a ticket `1/0` — never those, never the
   ticket **+** (buys). Tap the card (green frame = selected, one at a time) → **Deploy** `(540,1806)` → the card gets a ✓,
@@ -1179,10 +1179,10 @@ shows the gains → **Confirm** `(540,1460)` → dismiss `(540,1210)`; header sh
 Swipe slowly (`540 700 → 540 1500`, 1500 ms) to come back up; fast swipes fling far.
 2026-10-29: a fast swipe (600 ms) on the map once kicked Cmajor back to the main screen — scroll down slowly too
 (`540 1500 → 540 700`, 1500 ms). Leave the map with the back arrow `(92,1810)` only: taps a little higher hit the
-left icon column (**Lineup** opens the Defense Lineup — Dminor, nothing saved). Empty purple spots can appear minutes
+left icon column (**Lineup** opens the Defense Lineup — bishop1, nothing saved). Empty purple spots can appear minutes
 after `canyon.py` found none (7 accounts, 2026-10-29: the helpers all found empty Silver spots right below the
 tribemate rows) — the helper re-checks for empty ones before beating a Sentinel. Cause (2026-11-26, Gambler / Kong /
-Dminor: 9 empty discs seen, none taken): our accounts scan the same map at the same moment, the first ones there take
+bishop1: 9 empty discs seen, none taken): our accounts scan the same map at the same moment, the first ones there take
 the empties, and the spots they leave only show on a later scan → `canyon.py` scans once more in the same visit when
 it saw empties but took none (`N empty platforms seen, none could be taken … scanning once more`).
 
@@ -1229,8 +1229,8 @@ Knight I, Knight II 2026-11-26.
   roadblock, usable only in this exploration"; **Lightning** `(706,1780)`: "Instantly eliminates the selected monster, …".
   Tap the card → the screen dims and the card opens enlarged with its name over the bottom centre (x 380–712, y 1440+: a
   tile under it can't be tapped) → tap the roadblock / monster → gone, no stamina, the count at the card's bottom right
-  drops by 1 (Fireball: Dminor; Lightning: Kratos, both by a helper 2026-11-26). Counts differ per account (Kong II held
-  Fireball 3, Dminor Lightning 2); a card at **0 keeps its colour** — only the digit tells, and a card at 0 was never
+  drops by 1 (Fireball: bishop1; Lightning: Kratos, both by a helper 2026-11-26). Counts differ per account (Kong II held
+  Fireball 3, bishop1 Lightning 2); a card at **0 keeps its colour** — only the digit tells, and a card at 0 was never
   tapped (unknown: a purchase offer?) → the script reads the digit (4× crop) and never taps a card without a count ≥ 1
   read. A card can also lie on a tile as a pickup; a third slot (left) holds quest items (a wizard hat), not used.
   **`ruins.py` rule:** Fireball on the roadblock whose removal shortens the way to the door / chest (or is the only way
@@ -1240,7 +1240,7 @@ Knight I, Knight II 2026-11-26.
 - Tile colours differ per theme, unexplored / explorable: Clearwater `(41,69,41)` / `(107,169,99)`, Frozen Cliff
   `(25,49,74)` / `(66,116,178)`, Amethyst Cavern `(16,24,41)` / `(49,61,99)`, Divine Battleground `(33,32,41)` /
   `(90,77,107)`; explored ground `(41,45,41)` everywhere. The first version's fixed thresholds read the last two themes
-  as nothing → `no door / chest icon found` / `no path` on Kong, Kong II, Tiger, Kratos, Dminor in the 11-26 dailies
+  as nothing → `no door / chest icon found` / `no path` on Kong, Kong II, Tiger, Kratos, bishop1 in the 11-26 dailies
   (fixed the same day: two brightness regimes; a roadblock = ≥ 36 of 81 wood-coloured dots on its tile).
 - A floor already explored by hand: the **lit door** (dark gate, yellow arrow up — the way in, at the start, has a blue
   arrow down) is found by its arrow and tapped. A floor 3 whose chests are already lit (red beams also mark plain reward
@@ -1251,7 +1251,7 @@ Knight I, Knight II 2026-11-26.
   `(540,1168)`, the bottom row's middle tile (Kratos 11-27: the script tapped that for 26 min). `collect_cave()` taps the
   18 tiles left to right, top to bottom, then the portal; the cave stays open from the floor's portal tile (empty after).
   **Special Event** popup (an NPC's request, e.g. Wizard's Request: find its hat on a floor → reward; tabs Wizard's
-  Request / Goblin Merchant): ✕ `(988,240)`; the script closes it and goes on (from Dminor's helper screenshots,
+  Request / Goblin Merchant): ✕ `(988,240)`; the script closes it and goes on (from bishop1's helper screenshots,
   2026-11-26 — not yet met by the new script).
 - A new floor shows its name banner ("<Ruin> / Floor N") across rows 4–6 for ~2 s: nothing is read under it.
 - Door: its tile costs 1 stamina to light up, a 2nd tap enters the next floor (no dialog). Floor 3: the lit Ultimate
@@ -1296,7 +1296,7 @@ pick the next ship. Lineup cards can render black for a moment; Start still work
 
 ## Storm Battlefield (right after Pet Arena)
 
-**One account per server block at a time** (Nick, 2026-11-02): s201–210 (Aminor, Cmajor, pawn1, Dminor) and
+**One account per server block at a time** (Nick, 2026-11-02): s201–210 (Aminor, Cmajor, pawn1, bishop1) and
 s211–220 (Knight I, Knight II, Chien Than, Kong) can be matched against each other — never overlap their Storm runs.
 `daily.py` step `storm` holds a per-block lock (`storm_block()`, from `server:` in the yaml); a helper running
 `storm.py` by hand must wait until no other account of its block is in Storm.
@@ -1403,12 +1403,12 @@ stamina left over before a reset is lost.
 
 4. **Pack** (event screen, right column `(980,1684)`; Mon–Thu, none in the truce) → _Daily Special_ list, each row
    "Limited to 1 purchases per day", button ~166 px below the row title, "Sold Out" once bought:
-   Free Pack (20 gems) · **Support Pack** (4 stamina + 1000 coins, **80 gems**) · **Motivation Pack** (potion + 2 bags, **400 gems** on Dminor; all accounts but Chien Than/pawn1, Nick) ·
+   Free Pack (20 gems) · **Support Pack** (4 stamina + 1000 coins, **80 gems**) · **Motivation Pack** (potion + 2 bags, **400 gems** on bishop1; all accounts but Chien Than/pawn1, Nick) ·
    **Value Pack $0.99** · **Joy Pack $4.99** · Deluxe $9.99 / Supreme $19.99 / King $49.99 (never). The $ buttons
    are paid in **Stargems** (the white currency next to the gems, top left). Runner step `floating_realm_packs` (dailies only, not the catch-up — Nick) buys the
    account's `floating_realm_packs` (Nick, 2026-11-03), reading the balances from crops of the counters (whole-screen
    OCR read Stargems "620" as "6201ng Realm"). Close ✕ `(972,228)`.
    Free Pack's button reads **Claim**; Support (80 gems) and Motivation (400 gems) buy straight away → reward popup →
    Sold Out. A **$ button opens a Tip "Pay with N Stargems … Cancel | Confirm"** ($0.99 = 60 Stargems) → Confirm →
-   reward popup (Dminor, 2026-11-03). All target packs are at the top (Nick): Free + Support on the first screen, then
+   reward popup (bishop1, 2026-11-03). All target packs are at the top (Nick): Free + Support on the first screen, then
    **one slow 2-row drag** (`drag(1400, 640)`) shows Motivation, Value and Joy together.

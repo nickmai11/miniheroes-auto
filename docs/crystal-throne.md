@@ -22,8 +22,8 @@ rules popup scrolls ~300 px per page inside y 600–1420). Not automated: nothin
 ## Gameplay
 
 - 8 tribes per match, each placed somewhere on the map.
-- Structures: Main Base (durability 120, 10 pts), Watchtower (35, 30), Stronghold (50, 60), Fortress (70, 150). The
-  APK table `castleAttrs` (2026-11-25) agrees except Main Base **150** — read it off the next map.
+- Structures: Main Base (durability 150, 10 pts), Watchtower (35, 30), Stronghold (50, 60), Fortress (70, 150) —
+  durabilities read on the live map 2026-11-29 (the rules popup says 120 for the Main Base; the map and APK say 150).
 - Each attack takes 1 durability; several tribes can hit one structure; the final blow captures it and earns the points.
 - Main base protected 15 min after start; stronghold 20 min. Main base captured = whole tribe eliminated, points reset
   to 0. If the tribe holds other main bases it relocates and everyone gets **Displaced** (march time doubled until the
@@ -80,6 +80,17 @@ Nick commands, Claude executes on all accounts in parallel — never picks targe
   that order once from there; still failing → report it to Nick at once and keep the other accounts going. Learn the
   lag states during the match and build the recovery into `ct_do.sh` / `ct_siege.py` as they show.
 
+## Finals 2026-11-29 (setup window, read on Cmajor 02:40 local)
+
+- Main bases, clockwise from the top-left (= the game table's Base 1–8): **150** PurpleGang · **245** ELITE · **167**
+  TheRookies · **252** †GOD† · **175** TOXIC · **201 Peakaboo (H, Base 6)** · **237** INVICTUS · **137** Anonymous.
+- All 15 nodes of the game table are on the map under their table names; the centre column bottom → top reads
+  Zangarmarsh → Icecrown Glacier → Crystal Throne → Borean Tundra → Lava Stronghold → 245 (fits the adjacency list).
+  **Blaze Peak is not on the map** (❓ Nick: which node did he mean — Lava Stronghold?).
+- The full map (minimap tap) shows only icons + base labels, no node names; node labels are read on the battlefield
+  view. Deployed Lineup: battlefield **Lineup** `(540,1780)` (back is `92,1810`) → tap hero cards (row 1 at y 1260,
+  x 136/336/536/736/936) → **Save** `(540,1808)`; ↺ `(1006,1082)` clears; no Quick Deploy on this screen.
+
 ## Map and target names (in-game terms — Nick 2026-11-22; replaces the A1–E3 grid of 2026-11-05)
 
 Screenshot `docs/crystal-throne-map.png` (819×835; the coloured lines and digits on it are someone's annotations, not
@@ -125,15 +136,15 @@ Main bases on the 11-05 map (image x,y): top-left 180,120 · top 415,105 · top-
 right 755,480 · bottom-left 180,745 · bottom 415,760 · bottom-right 655,745 (Peakaboo, 201). Pixel positions are for
 calibrating the device tap table at the first battlefield (Sun 2026-11-08 02:00 local).
 
-**Order grammar:** `<who> <action> <target>` — who = `all`, a group (`g1`…) or account names; action = the in-game
+**Order grammar:** `<who> <action> <target>` — who = `all`, a group (`ct1`/`ct2`/`ct3`, `accounts/groups.yaml`) or account names; action = the in-game
 button: `siege`, `attack`, `march`, `station`, or `revive` (scroll revive; free revives are automatic); target = a node
-name or a base **server number** or `H`. Examples: `g1 siege grizzly`, `all march storm s`, `kong tiger station H`,
+name or a base **server number** or `H`. Examples: `ct1 siege grizzly`, `all march storm s`, `kong tiger station H`,
 `all revive`. Run: `CT_TOOL=ct_siege.py scripts/ct_do.sh <who> <node> <Siege|Attack|March|Station>` (a two-word node quoted:
 `"storm s"`).
 
 **Base numbers → positions (Nick, 2026-11-05):** at the start of each match Nick feeds the map; Claude must then resolve
 every base number to its map position itself, before the first order — one OCR pass over the device map (the "Зона NNN"
-/ zone label under each main base) builds the `number → x,y` table, so an order like `g1 attack 150` needs no screenshot.
+/ zone label under each main base) builds the `number → x,y` table, so an order like `ct1 attack 150` needs no screenshot.
 Nodes are fixed positions; only the 8 base numbers change per match. If a number can't be read, say so at once rather
 than guess.
 
@@ -145,13 +156,13 @@ The table must therefore map `<number> [base N]` → position: after any capture
 (or an order names a base not in the table) → one more OCR pass over the map before acting.
 
 **Scripts (2026-11-08):** `scripts/ct_enter.sh <serial>...` = main → Tribe → Crystal Throne → Enter on every instance in
-parallel; `scripts/ct_do.sh <g1|g2|g3|all|name,name> [tap.py args]` = the same taps on every account of a group in
-parallel (`CT_TOOL=ct_tap.py` for OCR text taps: `ct_do.sh g1 '^Lineup$' 80,1810`), serial map in `/tmp/ct_serials.txt`
-(`<group> <account> <serial>`, groups `ct_g1..3` in `accounts/groups.yaml`). Every call is logged to the account's log.
+parallel; `scripts/ct_do.sh <ct1|ct2|ct3|all|name,name> [tap.py args]` = the same taps on every account of a group in
+parallel (`CT_TOOL=ct_tap.py` for OCR text taps: `ct_do.sh ct1 '^Lineup$' 80,1810`), serial map in `/tmp/ct_serials.txt`
+(`<group> <account> <serial>`, groups `ct1..3` in `accounts/groups.yaml`). Every call is logged to the account's log.
 Still unmapped (taps are dead before the countdown ends): the node popup with March / Attack / Station, the 20-diamond
 speed-up popup and its "Don't show again" tick — map them on one account in the first minute of the match. No revive
 `scripts/ct_revive.sh [minutes]` = free-revive watcher on every account (~1 s polls: taps Free Revive through its 60 s
 cooldown until it takes, reopens the popup via the big Revive button 840,1600 if it was closed — 11-08 Cris/PuPu/pawn1
-sat defeated with it closed — stops at free `Times:0/5`; never Revive Now). Windows: `LAYOUT=ct` (layout skill).
+sat defeated with it closed — stops at free `Times:0/5`; never Revive Now). Windows: layout 1 (plain `layout.js`, Nick 2026-11-29; was `LAYOUT=ct`).
 taps (node positions on the device, the tap-on-base popup with March / Attack / Station, the 20-diamond speed-up popup
 and its "Don't show again" tick) get mapped during the setup hour and written here.

@@ -18,7 +18,7 @@ def chests():   # (Sold Out, still Free) on the top row = the step's proof (Kong
     return n(r'Sold Out'), n(r'Free$')
 def ensure():   # the close tap after a popup-less chest tap shuts Grocery itself (Tiger/Cmajor/Chien Than 2026-11-10: 0/4 read on main)
     if find(ocr(), r'Daily Specials'): return
-    if not is_main():   # not the bare main screen: no blind taps — they opened a 2000-gem tile's Purchase dialog with Grocery still open (Dminor 2026-11-13)
+    if not is_main():   # not the bare main screen: no blind taps — they opened a 2000-gem tile's Purchase dialog with Grocery still open (bishop1 2026-11-13)
         print('no "Daily Specials" read and not the main screen; stop',flush=True); sys.exit(1)
     print('grocery closed; reopening',flush=True)
     for xy in ('994,1625','900,1230'): subprocess.run([T,xy,'-o','g.png'],env=os.environ); time.sleep(1)

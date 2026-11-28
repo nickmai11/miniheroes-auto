@@ -1,6 +1,6 @@
 account:
-  name: Dminor
-  mumu_instance: Dminor
+  name: bishop1
+  mumu_instance: Bishop I # MuMu instance name; account key bishop1 (was dminor, Nick 2026-11-29)
   game_id: 15407691
   server: 205 # Settings > Server, "Current" row (read 2026-10-31)
   enabled: true

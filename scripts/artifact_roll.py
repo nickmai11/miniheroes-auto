@@ -31,7 +31,7 @@ def stars(boxes, box=STARS):
     """Star (or gem) counter -> int ('655k', '1.2M', '9876'); None if unreadable."""
     x0, y0, x1, y1 = box
     for x, y, w, h, t in boxes:
-        m = re.fullmatch(r'([\d.]+)([kKmM]?)[kKmM]*', t.strip())   # Dminor OCRs '780kk'
+        m = re.fullmatch(r'([\d.]+)([kKmM]?)[kKmM]*', t.strip())   # bishop1 OCRs '780kk'
         if m and x0 <= x + w // 2 <= x1 and y0 <= y + h // 2 <= y1:
             return int(float(m[1]) * {'': 1, 'k': 1e3, 'm': 1e6}[m[2].lower()])
 

@@ -40,7 +40,7 @@ RELAUNCHES = 0
 
 
 def relaunch(acct=None):
-    """Game crashed / killed to the Android home (Aminor, Tiger, Dminor fr 2026-11-20 sat on the launcher after boot) ->
+    """Game crashed / killed to the Android home (Aminor, Tiger, bishop1 fr 2026-11-20 sat on the launcher after boot) ->
     scripts/boot.sh on this instance (the one relaunch: force-stop, launch, Start, popups, the instance's own account),
     then ACCOUNT=acct stabilize.py when acct isn't the instance's own (Kong II on Kong's). Max MAX_RELAUNCHES per run
     (Nick 2026-10-27; every task 2026-11-20). True = clean main screen."""
@@ -134,7 +134,7 @@ def watch_ad(timeout=180, log=print):
         f = focus()
         if 'AppActivity' in f: log(f'    ad closed after {time.time() - t0:.0f}s ({tries} close taps)'); return True
         # no window in front = the ad still loading, not another app: pulling the game up then cut the ad at 4-5 s, no
-        # reward (Knight I storm 2026-11-27, Boudior/Kratos/Dminor/Kong II earlier)
+        # reward (Knight I storm 2026-11-27, Boudior/Kratos/bishop1/Kong II earlier)
         if 'mCurrentFocus=null' in f: time.sleep(1); continue
         if f and not any(p in f for p in PKGS):   # a close tap opened Play Store / settings / feedback (Gambler 11-18)
             # Back first (the store page closes, the ad is in front again) - on the store-build clones the launcher intent
@@ -151,7 +151,7 @@ def watch_ad(timeout=180, log=print):
                                                'android.intent.category.LAUNCHER', '1'], capture_output=True)
             log(f'    ad opened {f.strip()[-50:]} -> back to the game'); time.sleep(2); continue
         try: boxes = ocr()
-        except RuntimeError: boxes = []   # screencap hung 3x under a playable (Gambler/Dminor 2026-11-13): no read, the close taps below still run
+        except RuntimeError: boxes = []   # screencap hung 3x under a playable (Gambler/bishop1 2026-11-13): no read, the close taps below still run
         el = time.time() - t0
         cd = find(boxes, r'\d+\s*s\b|rewarded|Reward in', (0, 0, 1080, 300))
         if cd: seen = time.time()
@@ -164,7 +164,8 @@ def watch_ad(timeout=180, log=print):
             tries += 1
             if tries % 3 == 2:   # playables ignore Back: '>' then the end card's X (pawn1 11-09)
                 tap(1014, 82); time.sleep(1.5)
-                if not in_game(): tap(1004, 124)   # X sits lower on some (Bitunix, Pawn II 2026-11-28)
+                f2 = focus()   # X sits lower on some (Bitunix, Pawn II 2026-11-28) - only while the ad is in front: on a store page
+                if 'AppActivity' not in f2 and any(p in f2 for p in PKGS): tap(1004, 124)   # it opened Play Store's ⋮ menu, 5x (Boudior 11-28)
             elif tries % 3 == 0: tap(60, 50)   # end card with only a top-left '▶|' skip (BUTCHERBOX ad, 6 accounts 2026-11-28)
             else: subprocess.run(['adb', '-s', D, 'shell', 'input', 'keyevent', '4'])
             time.sleep(3); continue

@@ -86,8 +86,8 @@ If computer-use tools aren't available, use ADB instead (Nick approved, 2026-10-
   or scheduled job relies on it. A new boot failure → its `boot_test.sh` scenario first, then the fix.
 - **FPS (Nick, 2026-11-13, every task):** tasks run at 30 fps on every instance, Kong and Cmajor included — `boot.sh`
   sets 30 before it opens an instance. **When the task is done:** `mumu-cli config all --setting '{"maxFpsLimit":60}'`
-  (applies live; `fr_all.sh` does it itself). Caps below 30 are ignored. **1 core** per instance (Nick, 2026-11-17):
-  `boot.sh` sets it too, applies at instance start.
+  (applies live; `fr_all.sh` does it itself). Caps below 30 are ignored. **2 cores** per instance (Nick, 2026-11-28;
+  was 1): `boot.sh` sets it too, applies at instance start.
 - **Scripts first (Nick, 2026-10-28 — cost):** `scripts/daily.py <account> [step ...]` runs a whole account with no
   LLM; mission scripts (`arena.py`, `trials.py`, `patrol.py`, …) do single missions. A helper is only for what a
   script leaves (`LEFT FOR HELPER:` / exit 1). One run of helpers-for-everything cost ~12% of Nick's weekly tokens.

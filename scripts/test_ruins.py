@@ -30,7 +30,7 @@ for c, want in (((42, 69, 41), DARK), ((108, 170, 100), LIGHT), ((25, 49, 74), D
 # dark themes (Amethyst Cavern, Divine Battleground - Kratos / Kong 2026-11-26): read with the dark regime's cut
 for c, want in (((16, 24, 41), DARK), ((49, 61, 99), LIGHT), ((33, 32, 41), DARK), ((90, 77, 107), LIGHT), ((41, 45, 41), None)):
     assert kind(c, 70) == want, (c, kind(c, 70))
-# path(): the stamina to the target, and what burning a roadblock saves. Dminor floor 3: a corridor (col 2) up to the
+# path(): the stamina to the target, and what burning a roadblock saves. bishop1 floor 3: a corridor (col 2) up to the
 # chest at row 10, a roadblock on (8,2); explorable tiles line the corridor up to row 7
 grid = {(r, k): DARK for r in range(ROWS) for k in range(cols(r))}
 for r in range(0, 8): del grid[(r, 2)]                            # the corridor, explored

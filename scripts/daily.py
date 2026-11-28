@@ -446,7 +446,7 @@ def shop(cfg):
 
 def play_pass2(cfg):
     """After the missions: open Play Pass only if its main-screen icon has a red dot (Nick 2026-11-03); dot at
-    (142-170, 430-456) on Chien Than / Dminor."""
+    (142-170, 430-456) on Chien Than / bishop1."""
     return play_pass(cfg) if red_dot(135, 420, 180, 465) else 'no red dot'
 
 
@@ -524,7 +524,7 @@ def bonus_pick():
     the best offer must beat the worst owned). Rules: docs/ui-routine.md Secret Sanctuary step 4-5."""
     try: boxes = wait(r'Select Bonus Effect|Replace Bonus Effect', 6)
     except Stop: return 'no bonus'
-    for _ in range(4):                                   # the cards slide in: read until every rarity label is in place (Knight II/Knight I/Dminor 2026-11-08: -1 tiers off a mid-slide frame)
+    for _ in range(4):                                   # the cards slide in: read until every rarity label is in place (Knight II/Knight I/bishop1 2026-11-08: -1 tiers off a mid-slide frame)
         time.sleep(0.8); boxes = ocr()
         cs = cards(boxes, 716, 915, (192, 540, 884)) if find(boxes, r'Select Bonus Effect') else \
              cards(boxes, 429, 620, (192, 540, 884)) + cards(boxes, 1100, 1262, (150, 460, 740, 1000))
@@ -607,11 +607,11 @@ def sanctuary_climb():
     out, potions, healed = [], 0, True                  # healed = next Battle gets the strongest lineup (first one too)
     for _ in range(14):                                 # 10 floors + up to 2 potion retries + pending screens
         # a bonus screen left pending by an earlier run comes back on entry and hides the marker: "all floors won" with a
-        # Replace screen up on Knight I/Dminor/Cmajor (2026-11-08) -> resolve it first
+        # Replace screen up on Knight I/bishop1/Cmajor (2026-11-08) -> resolve it first
         boxes = ocr()
         if find(boxes, r'Select Bonus Effect|Replace Bonus Effect'): out.append(f'pending {bonus_pick()}'); continue
         # weekly modifier card (3 rows + Confirm, no choice) covers the map (Kong/Tiger/Chien Than 11-09); titled with the
-        # map name ("Hidden Altar" 11-09, "Lava Cave" Tiger/Dminor 11-11) -> match its Confirm, not the title
+        # map name ("Hidden Altar" 11-09, "Lava Cave" Tiger/bishop1 11-11) -> match its Confirm, not the title
         if c := find(boxes, r'^Confirm$', (300, 1520, 780, 1720)): tap_wait(*c); time.sleep(1); continue
         if find(boxes, r'Tap anywhere to close'): tap_wait(540, 120); time.sleep(1); continue   # floor reward still up (pawn1 11-09)
         m = stable_marker()
@@ -641,7 +641,7 @@ def sanctuary_climb():
             tap_text(r'^Start$', (0, 1700, 1080, 1920), boxes)
             r = joined(wait(r'Victory|Defeat', 150))
             if 'Victory' not in r:                       # Defeat screen = "Challenge again" + "Tap anywhere to close", no Confirm
-                for _ in range(3):                       # (Knight I/Dminor/Tiger 2026-11-08: Stop -> the runner's retry re-fought); never Challenge again
+                for _ in range(3):                       # (Knight I/bishop1/Tiger 2026-11-08: Stop -> the runner's retry re-fought); never Challenge again
                     tap_wait(540, 120); time.sleep(0.8)
                     if not find(ocr(), r'Tap anywhere to close|Challenge again'): break
                 if potions < 2 and sanctuary_potion():   # Nick 2026-11-08: lost with the 5 main heroes -> potion -> again with the 5
@@ -716,7 +716,7 @@ def gate(cfg):
         tap_text(r'^Start Challenge$', (200, 880, 880, 1040), boxes)
         boxes = wait(r'^Start Challenge$', 8, (0, 1700, 1080, 1920))
         tap_text(r'^Start Challenge$', (0, 1700, 1080, 1920), boxes)
-        boxes = wait(r'^Confirm$', 8)   # the Tip text OCRs before its buttons finish animating (Chien Than/Dminor 11-09)
+        boxes = wait(r'^Confirm$', 8)   # the Tip text OCRs before its buttons finish animating (Chien Than/bishop1 11-09)
         tap_text(r'^Confirm$', (560, 1080, 960, 1250), boxes)
         t0 = time.time()
         # GATE_CAP=<s>: a shorter cap for one run (Nick 2026-11-27: "enter darkness and quit immediately" - the run
@@ -1170,7 +1170,10 @@ def open_canyon():
     now completed", Collect Time 08:00:00) — "Attempts" shows behind it, so close it first: Confirm, dismiss (Nick, 2026-10-31)."""
     if is_main(): tap_wait(448, 1780)
     else:   # after tribe.py: the Tribe chat - its Lobby button is the Tribe screen, no trip to main (Nick 2026-11-26)
-        l = find(ocr(), r'^Lobby$', (880, 1780, 1080, 1920))
+        b = ocr()
+        if find(b, r'Tap anywhere'):   # Assist's Congratulations over the chat hides Lobby (5 accounts 2026-11-28)
+            tap_wait(540, 1500); time.sleep(1); b = ocr()
+        l = find(b, r'^Lobby$', (880, 1780, 1080, 1920))
         if not l: raise Stop('Canyon: neither the main screen nor the Tribe chat')
         for _ in range(3):   # the tap can do nothing right after tribe.py (Kong, Boudior, Pawn I 2026-11-27: still on Chat)
             tap_wait(l[0], l[1] - 40)                    # the icon above its label
@@ -1420,8 +1423,8 @@ def wish_festival():
 # key -> (row title, button text, paid with, max cost). $ buttons open a Tip "Pay with N Stargems" -> Confirm.
 REALM_PACKS = {'free': ('Free Pack', r'^(Free|Claim)$', None, 0),
                'support': ('Support Pack', r'^\D?80$', 'gems', 80),
-               'motivation': ('Motivation Pack', r'^\D?\d{2,3}$', 'gems', 400),     # 400 on Dminor
-               'value': ('Value Pack', r'^\$0\.99$', 'stargems', 60),               # Tip: 60 Stargems (Dminor)
+               'motivation': ('Motivation Pack', r'^\D?\d{2,3}$', 'gems', 400),     # 400 on bishop1
+               'value': ('Value Pack', r'^\$0\.99$', 'stargems', 60),               # Tip: 60 Stargems (bishop1)
                'joy': ('Joy Pack', r'^\$4\.99$', 'stargems', 300)}                  # ponytail: 300 = 5x Value, unseen
 
 
@@ -1436,7 +1439,7 @@ def balance(box):
 
 def drag(y0, y1, x=540):
     """Scroll by holding the finger still before lifting: no fling. A plain 680 px swipe glided ~1300 px and an OCR of
-    the still-moving list put taps at stale spots (FR Pack, Dminor 2026-11-03). Moves ~60 px less than y0-y1 (slop)."""
+    the still-moving list put taps at stale spots (FR Pack, bishop1 2026-11-03). Moves ~60 px less than y0-y1 (slop)."""
     x, y0, y1, *ys = dev(x, y0, y1, *range(y0 - 100, y1, -100), y1); ys = ' '.join(ys)   # device px
     subprocess.run(['adb', '-s', D, 'shell', f'input motionevent DOWN {x} {y0}; for y in {ys}; do input motionevent MOVE {x} $y; '
                     f'done; sleep 0.6; input motionevent UP {x} {y1}'])
@@ -1496,7 +1499,7 @@ def tribe_clash_packs(cfg):
     tap_wait(980, 1610)
     try: wait(r'Limited', 6)
     except Stop:
-        tap_wait(980, 1610)   # Tribe Clash "Participation Requirements" overlay ate the 1st tap (Gambler/Tiger/Dminor 11-11)
+        tap_wait(980, 1610)   # Tribe Clash "Participation Requirements" overlay ate the 1st tap (Gambler/Tiger/bishop1 11-11)
         try: wait(r'Limited', 6)
         except Stop:   # Claim day (grey "Claiming Rewards", banner "On Truce"): Pack doesn't open — 4 script + 3 hand taps on pawn2 2026-11-13
             if find(ocr(), r'^Claiming Rewards$'): return 'SKIP Tribe Clash Claim day: Pack does not open'
@@ -1648,7 +1651,7 @@ def events(cfg):
     dots = banner_dots()
     capped = re.search(r'storm_max_rank:', cfg)
     # a storm_max_rank account's Storm dot can't clear (tickets kept) -> no Storm visit for it alone (Nick 2026-11-26)
-    if dots and not (capped and all('Storm' in d for d in dots)):   # Storm Battlefield's dot clears on a visit, Weekly Event's lags its hub claim (Dminor/pawn1 2026-11-12) -> re-read
+    if dots and not (capped and all('Storm' in d for d in dots)):   # Storm Battlefield's dot clears on a visit, Weekly Event's lags its hub claim (bishop1/pawn1 2026-11-12) -> re-read
         # any dot, not just one named Storm: the 2nd card rotates Storm / Dragon Temple, so the name is whichever face
         # showed (Tiger 2026-11-14: Storm's dot read as 'banner 1d 15h', the Dragon Temple timer). Dot clears a few s late.
         # the storm step again, not a bare visit (Nick 2026-11-26: a leftover banner dot is probably Storm's - Knight I had 2/5 tickets back)
@@ -1659,7 +1662,7 @@ def events(cfg):
     # 7777's banner dot is sticky once its daily Claims are ticked (only "Again" left), and the hub step above always
     # looks at 7777 -> not a leftover (Knight I 2026-11-17: helper found all 15 days ticked); its nearest label can be the
     # 'Forever' timer (pawn2 2026-11-18)
-    # storm_max_rank accounts keep tickets by config -> Storm's dot never clears (pawn1, Dminor 2026-11-21: King +1 reached)
+    # storm_max_rank accounts keep tickets by config -> Storm's dot never clears (pawn1, bishop1 2026-11-21: King +1 reached)
     left += [d for d in dots if not re.search(r'7777|Draws|Forever', d) and not (capped and 'Storm' in d)]
     print(f'    claimed: {", ".join(out) or "nothing"}', flush=True)   # log only: the step line reports problems only (Nick 2026-11-14)
     return f'MANUAL red dots left: {left}' if left else 'no red dot left'
@@ -1827,7 +1830,7 @@ def weekly_review(cfg):
 
 
 def statue_full(im):
-    """Power Required bar full = its right end (950,1468) yellow/orange: Dminor full (255,186,58), Boudior empty (49,57,90)
+    """Power Required bar full = its right end (950,1468) yellow/orange: bishop1 full (255,186,58), Boudior empty (49,57,90)
     2026-11-22. Never its numbers: Vision garbles them ('7/6224', '1056340\\76784', '[634070\\798641') and stopped 3 of 5
     accounts short of Upgrade Statue 5/5 that day (Nick)."""
     r, g, b = im.getpixel((950, 1468))[:3]

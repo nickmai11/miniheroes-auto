@@ -148,7 +148,7 @@ def routes(g, blocked=()):
         k = g[r][c][0]   # collects shards/chests wins (Chien Than 2026-11-04: a 5-dig tunnel past 2 gold chests was chosen
         return 0 if r < 7 and VALUE.get(k, 0) >= RATIO else cost(r, c)   # over the 5-dig bottom row with 2 shards, Nick)
     # kd = (search cost, real cost, -bottom-row digs): equal search costs go to the cheaper real route, then to the one
-    # with more bottom-row digs - each reveals a row (Dminor 2026-11-05, Nick: the dirt above a shard was dug while the
+    # with more bottom-row digs - each reveals a row (bishop1 2026-11-05, Nick: the dirt above a shard was dug while the
     # bottom tile beside the shaft reached it for the same 2 shovels)
     dist, kd, prev, q, NONE = {}, {}, {}, [], (INF, INF, 0)
     for r in range(len(g)):
@@ -334,7 +334,7 @@ def open_board():
         if a: tap_wait(*a); time.sleep(0.5); loading = True; continue
         if find(boxes, r'Tap anywhere|Do not remind'): tap_wait(540, 120); continue
         if find(boxes, r'Shovel\?|Remaining purchases'): tap_wait(938, 636); time.sleep(0.5); continue   # shovel Tip left open
-        # any other screen (Tribe left by catch-up, Knight II/Dminor/Knight I 2026-11-04): back arrow at once, no waiting
+        # any other screen (Tribe left by catch-up, Knight II/bishop1/Knight I 2026-11-04): back arrow at once, no waiting
         if loading: time.sleep(1); loading = False
         else: tap_wait(80, 1820); time.sleep(0.6)
     raise Stop(f'could not reach the dig board; screen: {joined(ocr())[:160]}')
