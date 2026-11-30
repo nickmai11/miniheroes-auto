@@ -97,7 +97,11 @@ def try_occupy(x, y):
         time.sleep(0.5); boxes = ocr(); t = ' '.join(b[4] for b in boxes)
         if find(boxes, r'^Cancel$'): break
     else: return False                                  # no popup: the tap missed, nothing to close
-    if re.search(r'occupy the empty', t, re.I) and find(boxes, r'^Occupy$'):
+    empty = lambda: re.search(r'occupy the empty', t, re.I) and find(boxes, r'^Occupy$')
+    for _ in range(3):                                  # Cancel shows before the text / Occupy finish sliding in: a
+        if empty(): break                               # first-read decision cancelled 11 empty spots (Cmajor 12-01)
+        time.sleep(0.5); boxes = ocr(); t = ' '.join(b[4] for b in boxes)
+    if empty():
         tap_text(r'^Occupy$', boxes=boxes)
         seen = False                                    # old spot's gains: "Resource" Confirm popup and/or a
         for i in range(24):                             # "Congratulations" one (Tap anywhere to close); either ate the
@@ -106,6 +110,7 @@ def try_occupy(x, y):
             if find(b2, r'Congratulations|Tap anywhere'): tap_wait(540, 1300); seen = True; continue
             if seen or i >= 10: break                   # popups gone (or none within 5 s: no old spot)
         return True
+    print(f'cancel: {next((b[4] for b in boxes if "About to" in b[4]), "no About-to line")}', flush=True)
     tap_text(r'^Cancel$', boxes=boxes)
     return False
 
