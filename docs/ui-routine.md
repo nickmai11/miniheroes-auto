@@ -162,11 +162,12 @@ Forest `(870,1310)`, Temple `(870,1696)`.
   Common Recruitment = "Purchase Play Pass to skip ad >>" + a green **▶ Recruit 1** button (no "Free" text); Grocery
   chests 2–4 = a grey **▶ Free** button (same grey as Sold Out — the button colour checks don't see it, only the text);
   the chest popup's own **Free** is still green; Storm free tickets = **Claim** + camera icon. `flow.watch_ad()` after the
-  tap: ad = another activity in front (Mintegral `MBRewardVideoActivity`); let its reward countdown finish ("17s left to be
-  rewarded" / "Reward in 15s", top of the screen) — playable ads ("Finish the target Jigsaw") answer Back with a
-  **"Confirm to close? You will not be rewarded"** dialog that also pauses the countdown → **Continue**; after the
-  countdown (≥ 60 s in — 40 s forfeited rewards, 2026-11-15) Back closes the end card, then "Close it" if the dialog comes back; the top-right X `(1014,82)`
-  only as a last resort (a video's body opens the store). ~60–80 s per ad; the game's reward popup proves the claim.
+  tap: ad = another activity in front (Mintegral `MBRewardVideoActivity`, AdMob `AdActivity`, `VungleActivity`) →
+  **closed at once** (Nick, 2026-11-30: an early close keeps the reward — Gambler grocery 11-30: AdMob ads closed at 11 s,
+  chest claimed, Sold Out; was: wait out the countdown / ≥ 60 s): every ~1.5 s Back, the top-right X `(1014,82)`, the
+  top-left skip `(60,50)`; a close-confirm dialog ("Confirm to close? You will not be rewarded" / Close it) = closing
+  now forfeits the reward → **never confirm** (Nick, 2026-11-30: Storm ads closed via Close it gave no ticket — Tiger,
+  Knight I, Knight II): resume (Continue / Resume / Cancel, else Back), wait 15 s, try closing again. ~10–15 s per ad; the game's reward popup proves the claim.
   Scripted: Storm (`storm.py`), Common Recruitment and Grocery chests (2026-11-08); Wish Festival Gift Free Pack still
   unmapped on a no-pass account → skip and report.
 - Unmapped, leave alone: main-screen "Mars's Gift". (Ancient Ruins: own section, runner step `ruins`.)
@@ -427,6 +428,8 @@ Ice Citadel → **Lava Cave**) there's no Sweep and you **attack from floor 1**.
 
 Mapped 2026-10-26 on Cmajor via ADB (device coords). Endless-wave mode; progress carries over.
 
+**Dynamic frame rate off** (Nick, 2026-11-29): `daily.py gate` turns MuMu's `dynamicFpsEnable` off on the instance for the step and back to its old value after (`flow.no_dynamic_fps()`). With it on, every run on the clones dropped with "Network issue detected, please reload" ~45 s in (11-27 to 11-29); with it off, 9 of 9 accounts ran + swept on 11-29 (Kong and Cmajor had it off already and never failed).
+
 1. Main screen → **Adventure** `(100,1460)` → wait for the list to finish sliding in (a tap during
    the animation opens an item-info popup; close it by tapping `(540,1400)`) → Gate of Darkness **GO** `(787,1238)`.
 2. Screen shows "Chances left today: N" under **Start Challenge** `(540,960)`.
@@ -465,7 +468,7 @@ Mapped 2026-10-26 on Cmajor via ADB (device coords). Daily: **2 Common, 1 Ancest
    more chances show; some accounts/days only get 1. The Free button stays green at "Chances: 0" — read the counter
    ("Chances: 0" with no timer = done for the day). A cooldown (~5 min) shows between
    free chances; never pay.
-   - **No Play Pass** (pawn1 2026-11-08): the button reads **▶ Recruit 1** under "Purchase Play Pass to skip ad" — a video ad per draw (`watch_ad()`, ~45 s), then the result cards → Confirm as usual; gems must not move. `RECRUIT_COMMON=<n>` env caps the common draws of a re-run (0 = none, e.g. artifact-only leftovers).
+   - **No Play Pass** (pawn1 2026-11-08): the button reads **▶ Recruit 1** under "Purchase Play Pass to skip ad" — a video ad per draw (`watch_ad()`, closed at once), then the result cards → Confirm as usual; gems must not move. `RECRUIT_COMMON=<n>` env caps the common draws of a re-run (0 = none, e.g. artifact-only leftovers).
 3. **Ancestor Summon** tab `(896,1610)` → **Free** `(310,1355)` (red dot) → result → **Confirm**
    `(300,1755)`. **Never "Recruit 1"** on the result screen (spends a ticket). Button then shows
    "Free after HH:MM:SS".
@@ -626,9 +629,9 @@ Mapped 2026-10-26 on Cmajor via ADB (device coords). All free.
 
 Mapped 2026-10-26 on Cmajor via ADB (device coords). Done = auto fishing started; leave it running.
 
-**Shrimp Bait in use → skip Fishing** (Nick, 2026-11-25): every fishing step reads the bait in use first (**Bait**
-`(986,1459)` → the "In use" tile's title, close ✕ `(968,240)`). Shrimp Bait = `SKIP Shrimp Bait in use`: no orders, no
-Benefit, no Auto, no order rewards, and never a bait swap (Sunday's Lucky Star included). Runner: `set_bait()`.
+**No bait check, no bait swap** (Nick, 2026-11-29): fishing runs on whatever bait is in use. **Sunday, Lucky Star row
+needed** (the day's `weekly_review` plan = `stars`) → the `fishing` / `fishing_auto` steps don't open Fishing at all:
+`MANUAL … fishing left for Nick`, he swaps to Lucky Star and fishes himself. `fishing_rewards` still claims.
 
 1. Main screen → **Fishing** `(624,1780)`.
 2. **Order Info** `(190,786)` → _Daily Order_ dialog: 3 orders, refresh-ticket count top-left.
@@ -742,6 +745,7 @@ Mapped 2026-10-26 on Cmajor via ADB (device coords). Order changed by Nick 2026-
    _Congratulations_ → dismiss `(540,1700)` → the Tip reopens with the next price.
    Prices per day: **Free, Free, 50, 100, …** (escalates). Keep claiming until the button shows
    **100 gems** — don't buy that one, stop (Nick, 2026-10-26). Read the price on the button every time.
+   **Exception (Nick, 2026-11-29):** the Sunday weekly pass buys **one** at exactly 100 gems when the weekly row "Conducted Speed Patrol 15 time(s)" is at 14/15 (the daily Free + 50 make 14 a week) — `patrol.py <account> --weekly-100`, chances −1 checked; walked by hand on Boudior, first scripted run Gambler 11-29.
 4. Close the Tip ✕ `(936,638)`.
 
 ## Rune synthesis (1/day)
@@ -795,7 +799,7 @@ Mapped 2026-10-26 on Cmajor via ADB (device coords). Free only.
    Manual: tap a chest showing **Free** → popup must say Free (never a gem price) → claim → wait ~4.5 s → dismiss
    `(540,1850)` (`(540,120)` can close Grocery). Popup Free pixel `(480,1344)`: green (123,206,49) = claimable,
    grey (173,178,189) = cooldown. Growth Chest gives +80 gems per claim; Resource Chest can roll +50.
-   - **No Play Pass** (pawn1 2026-11-08): chests 2–4 show a grey **▶ Free** (the top-row colour scan sees Sold-Out grey; `grocery.py` reads the "Free" text instead) → the popup's green Free → video ad (`watch_ad()`, ~45 s) → _Congratulations_ popup = claimed (no popup after 2 ads → stop). 9 ads for the 3 chests.
+   - **No Play Pass** (pawn1 2026-11-08): chests 2–4 show a grey **▶ Free** (the top-row colour scan sees Sold-Out grey; `grocery.py` reads the "Free" text instead) → the popup's green Free → video ad (`watch_ad()`, closed at once) → _Congratulations_ popup = claimed (no popup after 2 ads → stop). 9 ads for the 3 chests.
 4. **`grocery_buy`** (per account, optional; part of the runner's `grocery` step, same visit as the chests since 2026-11-12 — OCR price/balance, price icon colour = balance icon, popup price = tile price): for each shop tab listed, buy each listed tile **once**. Tabs at
    y=546: Sanctuary `(452,546)`, Tribe `(732,546)`, Ruins `(980,546)`; swipe the tab bar `900→200` → Realm
    `(604,546)` (Tundra further). Tiles are numbered 1–12 left→right, top→bottom; price buttons at
@@ -844,7 +848,7 @@ token, ticket, draw, coin or key, even free ones — just claim what's given. Ba
   Throne** (same slot as Tribe Clash) is skipped like Tribe Clash: its dot = the free Value Pack, claimed by the later
   `tribe_clash_packs` step. **Dragon Temple** (opens every few days; 2nd tab of the Storm screen) = a PvP ladder: Challenge
   the players ranked just above you, tickets top-left (bishop1 6), "Reward for 100 place". **Unmapped, not in the dailies
-  — ask Nick.** Its dot stays while tickets are left (bishop1 2026-11-14 → MANUAL); Knight II's cleared on a visit.
+  — ask Nick.** Its dot (`banner Dragon Temple`, or `banner Unlocks in …` for its timer face) and a bare timer dot (`banner 18h23m`) are **not reported** (Nick 2026-11-29). Its dot stays while tickets are left (bishop1 2026-11-14 → MANUAL); Knight II's cleared on a visit.
   Each face has its own dot, so `banner_dots()` reads frames for 8 s, not one; a dot counts only when 2 frames in a row show it (a card sliding by drags its art's red through the box for one frame — Knight I 2026-11-26, Dragon Temple → `banner Opens in 23h20m`).
   Step line (Nick 2026-11-14: report only what's wrong): `OK events: no red dot left` / `MANUAL red dots left: [...]`;
   the claims go to an indented `claimed: …` log line.
@@ -972,6 +976,16 @@ Tribe Clash screen (main banner) → **Treasure** `(980,1300)` (red dot = keys t
   Tapping an opened chest shows an item card → top edge `(540,60)` closes it — but with no popup open that tap closes
   the whole Treasure dialog. The reveal hides the key counter ~1 s and a reward toast covers the "Floor N" header: poll.
 
+## Crystal Throne Guess
+
+Finals only ("Remaining guessing time" under the dialog). Nick names 3 tribes (1st, 2nd, 3rd), never pick them yourself.
+**`D=<serial> scripts/ct_guess.py <1st> <2nd> <3rd>`** per account, in parallel, each in its own cwd (exit 1 →
+`v_ct_guess.png` there). Free, no gems. Mapped on Cmajor and live-tested on Kong on 2026-11-30, then ran on 15 accounts.
+
+- Entry: main-screen **Crystal Throne** banner → hub bottom bar **Guessing** `(840,1820)` → the Tribe Clash Guess dialog
+  (`clash_guess.pick`: clear, pick, Save `(540,1656)`, ✕ `(972,222)`); ends on the CT hub.
+- Picks already saved as asked → closed as they are (`saved (already)`).
+
 ## Tribe Clash Guess
 
 Schedule (Nick, 2026-11-07): same cycle as Floating Realm — every 2 weeks, Preparation Mon → Battle Tue/Wed/Thu →
@@ -1047,15 +1061,15 @@ scaled up; the four rows nothing else produces:
    (row y 1120 / 1340, x 198 / 426 / 654 / 908): tile 3 = **Lucky Star** `(654,1120)` (Kong 1474; bonus Scavenge 51.2 % +
    Mastery 51.2 %, Shrimp Bait = Mastery 128 %) → **Swap** `(539,1557)` → the fishing screen shows the bait count next to Auto.
    Auto fishing then consumes one per cast (1 bread each, bread 100 cap) → 50 casts = the row. Never buy bait (Shop: 5 for
-   40 gems). Kong swapped to Lucky Star 2026-11-08 (Nick: "select stars").
+   40 gems). **Scripts never swap the bait** (Nick, 2026-11-29): this row is Nick's, by hand — a needed row = `MANUAL`.
 4. **Draw Treasure 10 time(s)** — Recruit `(96,1810)` → **Treasure** tab by its icon `(976,1800)` (the label `(974,1856)` does
    nothing) → _Treasure Blind Box_: **Draw x1** `(330,1220)` = **2000 Lucky Coins**, **Draw x10** `(770,1220)` = 18 800;
    balance top-left (Kong 93 640), points `130/150` → a random Mythic Treasure. Lucky Coins only (no gems). Open: whether
    Draw x10 counts 10 for the row — check the row before/after on first use; the balance must cover the price on screen.
 
-**Sunday catch-up: `weekly_review` runs FIRST** (Nick, 2026-11-08: "review the weekly missions first"; Sunday = the **game day**, which runs until 12:00 local Monday — `daily.py` checks `GAME_DAY.weekday()`, not the clock, since the 06:30 Monday catch-up of 2026-11-09): reads the Weekly tab and decides whether the Lucky Star row is needed — Nick 2026-11-16: read only **missions still needed** (`(180 − points) / 10`) and **which rows are still doable** → stars only when the doable rows fall short by exactly the Lucky Star row (doable < needed ≤ doable + 1). Stars that can't reach 180 are a waste: 160/170 open no chest (45/90/135/180) — Kratos/pawn1 150 on 11-15. **Once the dailies' `weekly` step ran that game day, its leftover rows don't count** (no catch-up step does them; Nick 2026-11-16) → stars whenever the row is open and points < 180. The evening catch-up is where the stars plan pays: the dailies' swap comes after their fishing used the bread and Auto stops at 0 bread, so the catch-up's `fishing_auto` restart is the first that casts with it (2026-11-15: this check said `not needed` on 170 + Statue, swapped back to Basic, Boudior/Knight II/pawn2 ended the week at 170, Lucky Stars 0/50). The decision is the day's plan (`/tmp/miniheroes-state/<acct>-<game day>.weekly_plan`: `stars` / `nostars`). **Every fishing start (`ensure_bait()`) sets the bait:** Lucky Star when the plan says `stars`, otherwise the account's default bait (`fishing.bait` in the account yaml, default **Basic Bait** — the first run used Shrimp Bait on 5 accounts, Nick 2026-11-08: "should use default bait instead") — so a Lucky Star left in use is swapped back on the next run, and stars are used only when we really have to. The evening `weekly` step only swaps to stars if the account is still under 180 after its other actions and claims.
+**Sunday catch-up: `weekly_review` runs FIRST** (Nick, 2026-11-08: "review the weekly missions first"; Sunday = the **game day**, which runs until 12:00 local Monday — `daily.py` checks `GAME_DAY.weekday()`, not the clock, since the 06:30 Monday catch-up of 2026-11-09): reads the Weekly tab and decides whether the Lucky Star row is needed — Nick 2026-11-16: read only **missions still needed** (`(180 − points) / 10`) and **which rows are still doable** → stars only when the doable rows fall short by exactly the Lucky Star row (doable < needed ≤ doable + 1). Stars that can't reach 180 are a waste: 160/170 open no chest (45/90/135/180) — Kratos/pawn1 150 on 11-15. **Once the dailies' `weekly` step ran that game day, its leftover rows don't count** (no catch-up step does them; Nick 2026-11-16) → stars whenever the row is open and points < 180. The decision is the day's plan (`/tmp/miniheroes-state/<acct>-<game day>.weekly_plan`: `stars` / `nostars`). **`stars` → that day's fishing steps skip (`MANUAL`) and leave the fishing to Nick** (Nick, 2026-11-29: no bait swaps by scripts). The evening `weekly` step reports the row `MANUAL` if the account is still under 180 after its other actions and claims.
 
-**Runner step `weekly`** (Sundays only, after `daily_mission`, in the Mission popup that step leaves open — one visit for read, claims and the points re-read, closed only to go and do a row, Nick 2026-11-26; alone: `daily.py <acct> weekly`): reads the Weekly tab (points + every row), then walks `accounts/weekly.yaml` top-down while under 180: **Draw x10** (Lucky Coins on screen ≥ price), **Honor Upgrade** ×need (gold + medal on screen ≥ cost), **Artifact Wishes** (Free + star Wishes, never the 280-gem button — the row has no daily cap, Nick 2026-11-08), **Lucky Star bait** swap; then the Daily Mission claims; still under 180 → **Statue Level Up** (last resort) and claim again. Rows the daily steps produce (Sanctuary, Canyon, Gate, …) are daily-capped → listed as `short`. The **Bait grid reorders itself — the bait in use jumps to tile 1** (Kong 2026-11-08: Lucky Star 1st, Shrimp 3rd), so tiles are found by the description title, never by position; the previous bait's name goes to `/tmp/miniheroes-state/<acct>.lucky_bait` and the next weekday `fishing` step swaps it back (stars only on Sunday). The Lucky Star row then needs 50 casts of Auto fishing (bread-limited) — the pass only sets it up. First live run 2026-11-08: Kong 170 → 180 (Treasure x10, Honor ×2), Cmajor 170 (only Lucky Stars 0/50 left).
+**Runner step `weekly`** (Sundays only, after `daily_mission`, in the Mission popup that step leaves open — one visit for read, claims and the points re-read, closed only to go and do a row, Nick 2026-11-26; alone: `daily.py <acct> weekly`): reads the Weekly tab (points + every row), then walks `accounts/weekly.yaml` top-down while under 180: **Draw x10** (Lucky Coins on screen ≥ price), **Honor Upgrade** ×need (gold + medal on screen ≥ cost), **Artifact Wishes** (Free + star Wishes, never the 280-gem button — the row has no daily cap, Nick 2026-11-08); then the Daily Mission claims; still under 180 → **Statue Level Up** (last resort) and claim again; the **Lucky Star** row still open → `MANUAL`, left for Nick (no bait swap, 2026-11-29). Rows the daily steps produce (Sanctuary, Canyon, Gate, …) are daily-capped → listed as `short`. First live run 2026-11-08: Kong 170 → 180 (Treasure x10, Honor ×2), Cmajor 170 (only Lucky Stars 0/50 left).
 
 Skipped by Nick (`do: false`): Advanced Recruitment ×30, Purchase with Diamonds in Grocery ×5, Statue Blessings, Ascend ×5.
 
@@ -1114,6 +1128,9 @@ Added by Nick 2026-10-26; mapped on Cmajor via ADB (device coords).
 **Monday** it's closed until 17:00 — do it in a separate run after 17:00 instead
 (e.g. `/catch-up`, which does Storm + Canyon). If it's locked on screen ("Tribe Clash: Unlocks in …"), skip.
 The main-screen "Tribe Clash" banner countdown is not Canyon's — check inside the Tribe screen.
+**Monday morning (truce, 06:00–17:00) — leftover Points Rewards** (Nick, 2026-11-30): a tier the season's last spot reached
+after the last claim stays on the Tribe screen's Canyon Clash card: gift icon `(948,1168)` with a red dot → the same Points Reward
+panel → Claim Reward while lit → ✕ `(972,240)`. `daily.py`'s `canyon` step does it in that window (Kong 82,479: 80k tier claimed by hand 11-30).
 
 Entry: main screen → **Tribe** `(448,1780)` → **Canyon Clash** card `(540,1090)` → vertical map (scroll with
 `input swipe 540 1500 540 600 600`). Header shows your current spot ("Unoccupied" or e.g. "Silver Battlefield",
@@ -1209,8 +1226,9 @@ Knight I, Knight II 2026-11-26.
 - Entry: main → Adventure `(100,1460)` → Ancient Ruins **GO**. A ruin in progress opens its floor directly; else the hub:
   stamina top left (max 30, +1 per 30 min), a bar `n/50`, the found ruin in the crystal ball, **Explore** `(944,1810)`,
   **Search** `(540,1810)` (only tapped with an empty ball, "Go search a ruin"): the first each day is free (plain
-  button), then the button shows `<diamonds>/<price>` (`15108/50` = 50 diamonds; reset 05:00). The priced Search hasn't
-  been walked by hand yet → `PAID_WALKED = False` in the script: it reports `search costs 50 diamonds …` and stops.
+  button), then the button shows `<diamonds>/<price>` (`15108/50` = 50 diamonds; reset 05:00). Walked by hand 2026-12-01
+  (Gambler helper): `3966/50` on the button → one tap on Search, no confirm dialog → the new ruin opens → diamonds
+  3966 → 3916. The script taps it since (`PAID_WALKED = True`, `search: PAID 50 diamonds` in the log).
 - 3 sizes — Small, Medium, Large (Nick: the same, just bigger) — and a theme per ruin (Clearwater Spring green, Frozen
   Cliff blue, Dragonbone Desert, Mystic Beach …). Every one seen sits on the same hex grid: 11 rows ≈126.6 px apart (row 0 =
   the start's row, y 1600), tiles 170 px apart (x 210…890 on even rows, 130…980 on odd ones); small ruins leave the top

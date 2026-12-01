@@ -13,7 +13,7 @@ from collections import deque
 from flow import Stop, adventure, find, grab, is_main, joined, main, near, ocr, tap_wait, wait
 
 SEARCH_CAP = 50                         # top diamond price of one Search (Nick 2026-11-26); the stamina purchase: never
-PAID_WALKED = False                     # a priced Search hasn't been walked by hand yet (CLAUDE.md "Paid buys") -> not tapped until it has
+PAID_WALKED = True                      # priced Search walked by hand 2026-12-01 (Gambler: 3966/50 -> 3916, no dialog; CLAUDE.md "Paid buys")
 DARK, LIGHT = 'dark', 'light'           # unexplored / explorable (next to an explored tile)
 HOLE, OUT = (41, 45, 41), (49, 45, 41)  # explored and empty (every theme); outside a small ruin's rows
 CROSS, WOOD = (165, 53, 49), (124, 84, 44)   # the red X on a tile a monster blocks; a roadblock's spikes
