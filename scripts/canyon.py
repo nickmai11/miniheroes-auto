@@ -15,6 +15,8 @@ from flow import Stop, find, main, near, ocr, swipe, tap_text, wait
 from tap import grab, tap as tap_wait
 
 PURPLE, GOLD = (203, 157, 255), (252, 170, 110)   # empty disc colours (Tiger 2026-10-28)
+GLORY = (240, 100, 40)   # empty Glory disc's orange orb (2026-12-01: unseen -> Tiger/Kratos/Boudior MANUAL with an empty Glory on top)
+NAMES = {PURPLE: 'purple', GOLD: 'gold', GLORY: 'glory'}
 TARGET, PURPLE_RATE = 80000, 9                    # points-reward top tier; purple spot points/min (Nick 2026-11-21)
 HELD = 22 / 24                                    # share of the time a spot is actually held: 8 h occupations, runs between (Nick 2026-11-21: ~22 h a day)
 
@@ -88,7 +90,11 @@ def settled():
     return a
 
 
-def try_occupy(x, y):
+def popup_line(boxes):
+    return next((b[4] for b in boxes if re.search(r'About to|occupy|challenge', b[4], re.I)), 'no About-to line')
+
+
+def try_occupy(x, y, label=''):
     # ponytail: one global lock around tap -> popup -> Occupy only; accounts scan in parallel. Our accounts share the
     # map and raced for one spot (2026-10-29); a whole-run lock queued them for minutes (2026-10-31). Freed on return.
     lock = open('/tmp/miniheroes-canyon.lock', 'w'); fcntl.flock(lock, fcntl.LOCK_EX)
@@ -97,21 +103,34 @@ def try_occupy(x, y):
         time.sleep(0.5); boxes = ocr(); t = ' '.join(b[4] for b in boxes)
         if find(boxes, r'^Cancel$'): break
     else: return False                                  # no popup: the tap missed, nothing to close
-    empty = lambda: re.search(r'occupy the empty', t, re.I) and find(boxes, r'^Occupy$')
+    # the Occupy button: its OCR box, else the Cancel button mirrored (Cancel (337,1334) / Occupy (743,1339), probe Kong
+    # 12-01). The text alone said "About to occupy the empty Silver Battlefield!" while ^Occupy$ matched nothing on 4 reads
+    # -> 13 empty spots cancelled (Cmajor 06:00, Kong 12:25, Pawn II 13:07, 2026-12-01)
+    def occupy():
+        if not re.search(r'occupy the empty', t, re.I): return None
+        b = find(boxes, r'(?i)^\W*occupy\W*$')
+        c = find(boxes, r'(?i)^\W*cancel\W*$')
+        return b or (c and (1080 - c[0], c[1]))
     for _ in range(3):                                  # Cancel shows before the text / Occupy finish sliding in: a
-        if empty(): break                               # first-read decision cancelled 11 empty spots (Cmajor 12-01)
+        if occupy(): break                              # first-read decision cancelled 11 empty spots (Cmajor 12-01)
         time.sleep(0.5); boxes = ocr(); t = ' '.join(b[4] for b in boxes)
-    if empty():
-        tap_text(r'^Occupy$', boxes=boxes)
+    buttons = [(b[0] + b[2] // 2, b[1] + b[3] // 2, b[4]) for b in boxes if 1200 < b[1] < 1450]
+    print(f'    tap {label} ({x},{y}) -> "{popup_line(boxes)}" buttons {buttons}', flush=True)   # debug (Nick 2026-12-01)
+    if (o := occupy()):
+        tap_wait(*o)
         seen = False                                    # old spot's gains: "Resource" Confirm popup and/or a
         for i in range(24):                             # "Congratulations" one (Tap anywhere to close); either ate the
             time.sleep(0.5); b2 = ocr()                 # Rewards tap -> FAIL -> retry re-occupied (7 accounts 11-05)
             if find(b2, r'^Confirm$'): tap_text(r'^Confirm$', boxes=b2); seen = True; continue
             if find(b2, r'Congratulations|Tap anywhere'): tap_wait(540, 1300); seen = True; continue
             if seen or i >= 10: break                   # popups gone (or none within 5 s: no old spot)
+        b3 = ocr()
+        if find(b3, r'(?i)occupy the empty'):             # the Occupy tap didn't take: say so, never count it as moved
+            print(f'    Occupy tap at {o} did nothing: "{popup_line(b3)}"', flush=True); tap_text(r'(?i)^\W*cancel\W*$', boxes=b3); return False
         return True
-    print(f'cancel: {next((b[4] for b in boxes if "About to" in b[4]), "no About-to line")}', flush=True)
-    tap_text(r'^Cancel$', boxes=boxes)
+    grab().save(f'canyon_cancel_{int(time.time())}.png')   # the popup it cancelled, for the post-mortem
+    print(f'    cancel: "{popup_line(boxes)}"', flush=True)
+    tap_text(r'(?i)^\W*cancel\W*$', boxes=boxes)
     return False
 
 
@@ -136,7 +155,8 @@ def run(account):
     # the topmost EMPTY one (Nick 2026-11-24: plates are blue or green, skip them); anything else above it = helper attacks.
     # ponytail: empty Kings / Glory discs aren't detected (colours never seen) - add them to `colours` once one shows.
     weekend = datetime.datetime.now().weekday() >= 4   # Fri-Sun (Nick 2026-11-08: top spot from Friday, not Saturday)
-    colours = [GOLD, PURPLE] if highest or (weekend and not purple()) else [PURPLE]
+    colours = [GLORY, GOLD, PURPLE] if highest or (weekend and not purple()) else [PURPLE]
+    print(f'colours {[NAMES[c] for c in colours]} ({"highest" if highest else "weekend" if weekend else "weekday"})', flush=True)
     for scan in range(2):
         for _ in range(6): swipe(540, 600, 540, 1500, 300)                # to the top of the map
         time.sleep(1)
@@ -149,11 +169,14 @@ def run(account):
             if highest:
                 spots.sort(key=lambda s: s[1])                # top-down; a foe in the first empty one's row doesn't count
                 above = [f for f in foes(im, boxes) if not spots or f[1] < spots[0][1] - 150]
-                if above: print(f'highest: non-tribemate spot at {above[0]} above the first empty one (screen {screen}) -> helper attacks'); return 2
+                if above:
+                    cps = [t for x, y, w, h, t in boxes if any(abs(x + w // 2 - a[0]) < 90 and 100 < y + h // 2 - a[1] < 180 for a in above[:1])]
+                    print(f'highest: non-tribemate spot at {above[0]} (CP label {cps}) above the first empty one {spots[:1]} (screen {screen}) -> helper attacks'); return 2
+            if spots: print(f'    screen {screen} candidates: {[(NAMES[c], x, y) for x, y, c in spots]}', flush=True)
             for x, y, colour in spots:
                 seen += 1
-                if try_occupy(x, y):
-                    print(f'occupied empty {"purple" if colour == PURPLE else "gold"} platform (screen {screen})'); return 0
+                if try_occupy(x, y, NAMES[colour]):
+                    print(f'occupied empty {NAMES[colour]} platform (screen {screen})'); return 0
             if empties(im, [], PURPLE) or any('Silver' in b[4] for b in boxes if b[1] > 330): purple_screens += 1  # not the header
             if purple_screens >= 2: break                 # only the top silver rows (~10 spots)
             swipe(540, 1500, 540, 700, 600); time.sleep(1.5)

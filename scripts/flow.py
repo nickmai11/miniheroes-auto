@@ -1,7 +1,7 @@
 """OCR helpers for the mission scripts: find buttons by their text, wait for a screen, fail loudly.
 Text matching is English (every account's UI language). An unexpected screen times out a wait and the script
 stops with exit 1 (Stop), never guessing."""
-import os, re, subprocess, sys, tempfile, time
+import contextlib, json, os, re, subprocess, sys, tempfile, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tap import dev, grab, swipe, tap as tap_wait   # dev/swipe: 1080x1920 coords -> the device's (tap.py SIZE)
 
@@ -71,6 +71,21 @@ def relaunch(acct=None):
     return r.returncode == 0
 
 
+@contextlib.contextmanager
+def no_dynamic_fps():
+    """MuMu "dynamic frame rate" off on this instance for the block, back to its old value after (Nick 2026-11-29:
+    Gate of Darkness - "Network issue" ~40 s into every run on the clones)."""
+    import accounts
+    r = next((r for r in accounts.mumu().values() if str(r.get('adb_port')) == D.rsplit(':', 1)[-1]), None)
+    cfg = lambda v: subprocess.run([accounts.MUMU, 'config', str(r['index']), '--setting', json.dumps({'dynamicFpsEnable': v})],
+                                   capture_output=True)
+    old = r and json.loads(subprocess.check_output([accounts.MUMU, 'config', str(r['index'])]))['return']['callback'].get('dynamicFpsEnable')
+    if old: cfg(False); print('    dynamic fps off', flush=True)
+    try: yield
+    finally:
+        if old: cfg(True); print('    dynamic fps back on', flush=True)
+
+
 def after_restart():
     """The game just (re)started - a reload after "Network issue" -> Confirm. A popup can ALWAYS show then (Nick 2026-11-22:
     Knight I waited ~3 min for a main screen hidden by Snow Carnival): wait out the loading, tap Start if the title screen
@@ -117,24 +132,21 @@ def home():
 
 def watch_ad(timeout=180, log=print):
     """After an ad-button tap (no-pass accounts, Nick 2026-11-08: watch the ads): no ad took over -> True at once.
-    Ad activity (Mintegral MBRewardVideoActivity): let it run until its reward countdown is over - "17s left to be
-    rewarded" / "Reward in 15s" at the top; Back or X before that forfeits the reward. pawn1 2026-11-08: 31 Backs
-    during a playable (jigsaw) ad only toggled its "Confirm to close?" dialog, which also pauses the countdown ->
-    Continue while a countdown shows. Countdown gone 6 s and >= 60 s in (plain videos ~37 s, no text; 40 forfeited 2 on 11-15) -> Back
-    (closes the end card); "Confirm to close?" then = reward already granted -> Close it; the top-right X (1014,82)
-    every 2nd try - playables (water sort) ignore Back and need '>' then X; a store page that opens is Backed out. True once the game is in front again."""
+    Ad activity (Mintegral MBRewardVideoActivity) -> closed as early as possible (Nick 2026-11-30: an early close keeps
+    the reward; was: wait out the countdown / 60 s): from the start, every ~2 s Back, the top-right X (1014,82) - lower
+    (1004,124) on some -, the top-left skip (60,50); a "Confirm to close?" dialog = no reward yet -> resume, retry in 15 s. A store page / browser that opens
+    is Backed out / force-stopped. True once the game is in front again; the caller checks the reward popup."""
     t0 = time.time()
     while time.time() - t0 < 6:
         if not in_game(): break
         time.sleep(1)
     else: return True
     log(f'    ad: {focus().strip()[-45:]}')
-    seen, tries = time.time(), 0
+    tries, hold = 0, 0
     while time.time() - t0 < timeout:
         f = focus()
         if 'AppActivity' in f: log(f'    ad closed after {time.time() - t0:.0f}s ({tries} close taps)'); return True
-        # no window in front = the ad still loading, not another app: pulling the game up then cut the ad at 4-5 s, no
-        # reward (Knight I storm 2026-11-27, Boudior/Kratos/bishop1/Kong II earlier)
+        # no window in front = the ad still loading, not another app (pulling the game up there = no ad at all)
         if 'mCurrentFocus=null' in f: time.sleep(1); continue
         if f and not any(p in f for p in PKGS):   # a close tap opened Play Store / settings / feedback (Gambler 11-18)
             # Back first (the store page closes, the ad is in front again) - on the store-build clones the launcher intent
@@ -150,27 +162,37 @@ def watch_ad(timeout=180, log=print):
                 for p in PKGS: subprocess.run(['adb', '-s', D, 'shell', 'monkey', '-p', p, '-c',
                                                'android.intent.category.LAUNCHER', '1'], capture_output=True)
             log(f'    ad opened {f.strip()[-50:]} -> back to the game'); time.sleep(2); continue
+        if time.time() < hold: time.sleep(2); continue   # resumed after a close-confirm: let the countdown run
         try: boxes = ocr()
         except RuntimeError: boxes = []   # screencap hung 3x under a playable (Gambler/bishop1 2026-11-13): no read, the close taps below still run
-        el = time.time() - t0
-        cd = find(boxes, r'\d+\s*s\b|rewarded|Reward in', (0, 0, 1080, 300))
-        if cd: seen = time.time()
-        dlg = find(boxes, r'Confirm to close')
-        if dlg:
-            done = not cd and el >= 60 and time.time() - seen >= 6
-            b = find(boxes, r'^Close it$' if done else r'^Continue$')
-            if b: tap(*b); log(f'    ad dialog -> {"Close it" if done else "Continue"} ({el:.0f}s)'); time.sleep(2); continue
-        if el >= 60 and time.time() - seen >= 6:   # 40 forfeited 2 rewards at 47-48 s (Boudior, Tiger 2026-11-15; paid ones ran 71-78 s)
-            tries += 1
-            if tries % 3 == 2:   # playables ignore Back: '>' then the end card's X (pawn1 11-09)
-                tap(1014, 82); time.sleep(1.5)
-                f2 = focus()   # X sits lower on some (Bitunix, Pawn II 2026-11-28) - only while the ad is in front: on a store page
-                if 'AppActivity' not in f2 and any(p in f2 for p in PKGS): tap(1004, 124)   # it opened Play Store's ⋮ menu, 5x (Boudior 11-28)
-            elif tries % 3 == 0: tap(60, 50)   # end card with only a top-left '▶|' skip (BUTCHERBOX ad, 6 accounts 2026-11-28)
+        # the ad asks to confirm the close = closing now forfeits the reward (Nick 2026-11-30: storm free-ticket ads closed
+        # via "Close it" gave no ticket, Tiger/Knight I/II) -> never confirm: resume, wait 15 s, try closing again
+        if find(boxes, r'(?i)^Close it$|confirm to close|not be rewarded|lose (the |your )?reward|^(close|skip) (video|ad)\?'):
+            b = find(boxes, r'(?i)^(continue|resume|keep watching|cancel|back to video)')
+            if b: tap(*b)
             else: subprocess.run(['adb', '-s', D, 'shell', 'input', 'keyevent', '4'])
-            time.sleep(3); continue
-        time.sleep(2)
+            log(f'    ad close-confirm ({time.time() - t0:.0f}s) -> {"resumed" if b else "Back"}, not closing yet: {joined(boxes)[:80]}')
+            hold = time.time() + 15; continue
+        # Mintegral end card: the top-left (60,50) tap hits its ⓘ/! -> a "Feedback" dialog that Back and the X ignore ->
+        # "ad did not close" after 180 s (Kratos, Tiger, Pawn II … 2026-12-01) -> close it with its own x, never tap there
+        mintegral = find(boxes, r'(?i)mintegral')
+        if find(boxes, r'^Feedback$') and find(boxes, r'^Submit$'):
+            tap(*(find(boxes, r'^[xX]$', (650, 600, 1000, 800)) or (832, 688))); time.sleep(1); log('    ad: Feedback dialog closed'); continue
+        tries += 1
+        if mintegral and tries % 3 == 0: tries += 2   # -> the X tap (tries % 3 == 2) instead of the top-left one
+        if tries % 3 == 2:   # playables ignore Back: the end card's X
+            tap(1014, 82); time.sleep(1.2)
+            f2 = focus()   # X sits lower on some (Bitunix, Pawn II 2026-11-28) - only while the ad is in front: on a store page
+            if 'AppActivity' not in f2 and any(p in f2 for p in PKGS): tap(1004, 124)   # it opened Play Store's ⋮ menu, 5x (Boudior 11-28)
+        elif tries % 3 == 0: tap(60, 50)   # end card with only a top-left '▶|' skip (BUTCHERBOX ad, 6 accounts 2026-11-28)
+        else: subprocess.run(['adb', '-s', D, 'shell', 'input', 'keyevent', '4'])
+        time.sleep(1.5)
     log(f'    ad still up after {timeout}s: {joined(ocr())[:120]}'); return False
+
+
+# Vision returns Cyrillic/Greek look-alikes even with en-US only ('Оccиpy' -> ^Occupy$ missed, 13 empty Canyon spots
+# cancelled 2026-12-01; 'reaкavoо', 'HBсOM' in the logs) -> fold them to Latin for every caller. The game UI is English.
+LATIN = str.maketrans('АВСЕНІКМОРТХУаеікморстухиѕјԁɡΑΒΕΗΙΚΜΝΟΡΤΧΥΖαορτυνκ', 'ABCEHIKMOPTXYaeikmopctyxusjdgABEHIKMNOPTXYZaoptuvk')
 
 
 def ocr(im=None, net=False):
@@ -186,7 +208,7 @@ def ocr(im=None, net=False):
     boxes = []
     for line in out.splitlines():
         xywh, _, t = line.partition('\t')
-        boxes.append((*map(int, xywh.split()), t))
+        boxes.append((*map(int, xywh.split()), t.translate(LATIN)))
     if im is None and not net and any('Network issue' in b[4] for b in boxes): raise Stop('network issue popup (reload)')
     return boxes
 
