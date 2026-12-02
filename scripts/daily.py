@@ -1171,7 +1171,8 @@ def open_canyon():
     if is_main(): tap_wait(448, 1780)
     else:   # after tribe.py: the Tribe chat - its Lobby button is the Tribe screen, no trip to main (Nick 2026-11-26)
         b = ocr()
-        if find(b, r'Tap anywhere'):   # Assist's Congratulations over the chat hides Lobby (5 accounts 2026-11-28)
+        for _ in range(3):   # Assist's Congratulations over the chat hides Lobby (5 accounts 2026-11-28); one tap left it up (Kong 12-02)
+            if not find(b, r'Tap anywhere'): break
             tap_wait(540, 1500); time.sleep(1); b = ocr()
         l = find(b, r'^Lobby$', (880, 1780, 1080, 1920))
         if not l: raise Stop('Canyon: neither the main screen nor the Tribe chat')
