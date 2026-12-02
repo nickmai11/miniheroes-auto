@@ -134,7 +134,8 @@ def home():
 
 def find_x(im):
     """Centre of an ad's close X in a top corner, or None: two crossing diagonals of one colour, the 4 gaps between the
-    arms clearly another. Its place moves per ad: Vungle (1015,65), AppLovin (1005,124) - Tiger 2026-12-02."""
+    arms clearly another. Its place moves per ad: Vungle (1015,65), AppLovin (1005,124) - Tiger 2026-12-02. Checked on the screens in
+    scripts/ads (test_watch_ad.py)."""
     import numpy as np
     a = np.asarray(im.convert('RGB')).astype(int); best = None
     for x0, x1 in ((870, 1050), (30, 210)):
@@ -149,28 +150,30 @@ def find_x(im):
     return best and best[1]
 
 
-AD_SPOTS = ((1014, 82), (1004, 124), (60, 50))   # no X seen: where ads had one (top-left = BUTCHERBOX's skip, 11-28)
+# earliest close per ad network, s from the ad button (694 ads 2026-11-20 .. 12-02: AdMob 123 closes under 50 s, Vungle 19 and
+# Mintegral 14 at 30-59 s, AppLovin 9 at 20-49 s - no reward lost; AppLovin under 20 s lost 3 of 8). Other networks: 60.
+AD_WAIT = {'AdActivity': 0, 'AppLovin': 20, 'Vungle': 30, 'MBReward': 30}
+AD_LOG = os.path.join(HERE, '..', 'logs', 'ads')   # a stuck ad's screen; a labelled one goes to scripts/ads (test_watch_ad.py)
 
 
-def watch_ad(timeout=180, log=print):
+def watch_ad(timeout=120, log=print):
     """After an ad-button tap (no-pass accounts, Nick 2026-11-08: watch the ads): no ad took over -> True at once.
-    Ad activity (Mintegral MBRewardVideoActivity) -> watched >= 60 s and until its countdown is gone 6 s (Nick 2026-12-02:
-    back to waiting, the early close of 11-30 left ads stuck), then every ~2 s: the X it
-    sees (find_x), else Back, every 3rd time one of AD_SPOTS. A tap that opened a store page / browser = a wrong spot, not
-    tapped again in this ad (Nick 2026-12-02: recheck, don't repeat the mistake); the store is Backed out / force-stopped.
-    A "Confirm to close?" dialog = no reward yet -> resume, retry in 15 s. True once the game is in front again; the
-    caller checks the reward popup."""
+    Nick 2026-12-02 ("fast and precision"): the only tap is an X seen on screen (find_x), from AD_WAIT on and only with no
+    countdown up; then look again (video -> end card -> download page have their own X). No X -> keep looking, one Back
+    at 90 s. A tap that opened a store page / browser = a wrong spot, never tapped again in this ad; the store is Backed
+    out / force-stopped. A "Confirm to close?" dialog = no reward yet -> resume, retry in 15 s. True once the game is in
+    front again (the caller checks the reward popup); False after `timeout` s, the screen saved in logs/ads."""
     t0 = time.time()
     while time.time() - t0 < 6:
         if not in_game(): break
         time.sleep(1)
     else: return True
     log(f'    ad: {focus().strip()[-45:]}')
-    tries, hold, seen, last, bad = 0, 0, time.time(), None, []
-    wrong = lambda p: any(abs(p[0] - q[0]) < 30 and abs(p[1] - q[1]) < 30 for q in bad)
-    while time.time() - t0 < timeout:
+    taps, hold, seen, last, bad, hits, backed, im = 0, 0, 0, None, [], [], False, None
+    near_any = lambda p, spots: sum(abs(p[0] - q[0]) < 30 and abs(p[1] - q[1]) < 30 for q in spots)
+    while (el := time.time() - t0) < timeout:
         f = focus()
-        if 'AppActivity' in f: log(f'    ad closed after {time.time() - t0:.0f}s ({tries} close taps)'); return True
+        if 'AppActivity' in f: log(f'    ad closed after {el:.0f}s ({taps} close taps)'); return True
         # no window in front = the ad still loading, not another app (pulling the game up there = no ad at all)
         if 'mCurrentFocus=null' in f: time.sleep(1); continue
         if f and not any(p in f for p in PKGS):   # a close tap opened Play Store / settings / feedback (Gambler 11-18)
@@ -188,35 +191,33 @@ def watch_ad(timeout=180, log=print):
                 for p in PKGS: subprocess.run(['adb', '-s', D, 'shell', 'monkey', '-p', p, '-c',
                                                'android.intent.category.LAUNCHER', '1'], capture_output=True)
             log(f'    ad opened {f.strip()[-50:]} -> back to the game'); time.sleep(2); continue
-        if time.time() < hold: time.sleep(2); continue   # resumed after a close-confirm: let the countdown run
+        if time.time() < hold: time.sleep(1); continue   # resumed after a close-confirm: let the countdown run
         try: im = grab(); boxes = ocr(im)
-        except RuntimeError: im, boxes = None, []   # screencap hung 3x under a playable (Gambler/bishop1 2026-11-13): no read, the close taps below still run
+        except RuntimeError: time.sleep(1); continue   # screencap hung 3x under a playable (Gambler/bishop1 2026-11-13): no read, no tap
         # the ad asks to confirm the close = closing now forfeits the reward (Nick 2026-11-30: storm free-ticket ads closed
         # via "Close it" gave no ticket, Tiger/Knight I/II) -> never confirm: resume, wait 15 s, try closing again
         if find(boxes, r'(?i)^Close it$|confirm to close|not be rewarded|lose (the |your )?reward|^(close|skip) (video|ad)\?'):
             b = find(boxes, r'(?i)^(continue|resume|keep watching|cancel|back to video)')
             if b: tap(*b)
             else: subprocess.run(['adb', '-s', D, 'shell', 'input', 'keyevent', '4'])
-            log(f'    ad close-confirm ({time.time() - t0:.0f}s) -> {"resumed" if b else "Back"}, not closing yet: {joined(boxes)[:80]}')
-            hold = time.time() + 15; continue
-        # countdown ("17s left to be rewarded" / "Reward in 15s") still at the top, or < 60 s in: let it run (40 s forfeited
-        # 2 rewards at 47-48 s, Boudior / Tiger 2026-11-15)
-        if find(boxes, r'\d+\s*s\b|rewarded|Reward in', (0, 0, 1080, 300)): seen = time.time()
-        if time.time() - t0 < 60 or time.time() - seen < 6: time.sleep(2); continue
-        # Mintegral end card: the top-left (60,50) tap hits its ⓘ/! -> a "Feedback" dialog that Back and the X ignore ->
-        # "ad did not close" after 180 s (Kratos, Tiger, Pawn II … 2026-12-01) -> close it with its own x, never tap there
-        mintegral = find(boxes, r'(?i)mintegral')
+            log(f'    ad close-confirm ({el:.0f}s) -> {"resumed" if b else "Back"}, not closing yet: {joined(boxes)[:80]}')
+            hold, last = time.time() + 15, None; continue
+        # Mintegral's "Feedback" dialog (Kratos, Tiger, Pawn II 2026-12-01): Back and the X ignore it -> its own x
         if find(boxes, r'^Feedback$') and find(boxes, r'^Submit$'):
             tap(*(find(boxes, r'^[xX]$', (650, 600, 1000, 800)) or (832, 688))); time.sleep(1); log('    ad: Feedback dialog closed'); continue
-        tries += 1
-        x = im and find_x(im); spot = AD_SPOTS[tries // 3 % 3 - 1]
-        if x and not wrong(x): last = x; log(f'    ad: X at {x}')
-        elif tries % 3 == 0 and not wrong(spot) and not (mintegral and spot[0] < 100): last = spot   # playables ignore Back
-        else: last = None
-        if last: tap(*last)
-        else: subprocess.run(['adb', '-s', D, 'shell', 'input', 'keyevent', '4'])
+        if find(boxes, r'\d+\s*s\b|rewarded|Reward in', (0, 0, 1080, 300)): seen = time.time()   # "17s left to be rewarded" / "Reward in 15s"
+        wait_s = next((v for k, v in AD_WAIT.items() if k in f), 60)
+        x = find_x(im) if el >= wait_s and time.time() - seen >= 3 else None
+        if x and not near_any(x, bad) and near_any(x, hits) < 5:   # the same spot up to 5x: Vungle's 3 pages share it
+            tap(*x); taps += 1; last = x; hits.append(x); log(f'    ad: X at {x} ({el:.0f}s)')
+        elif el >= 90 and not backed and time.time() - seen >= 3:
+            backed, last = True, None; log(f'    ad: no X by {el:.0f}s -> one Back')
+            subprocess.run(['adb', '-s', D, 'shell', 'input', 'keyevent', '4'])
         time.sleep(1.5)
-    log(f'    ad still up after {timeout}s: {joined(ocr())[:120]}'); return False
+    try:
+        os.makedirs(AD_LOG, exist_ok=True); shot = os.path.join(AD_LOG, f'{time.strftime("%Y-%m-%d_%H%M%S")}_{D.split(":")[-1]}.png'); (im or grab()).save(shot)
+    except Exception as e: shot = f'not saved: {e}'
+    log(f'    ad still up after {timeout}s: {joined(ocr())[:120]} (screen {shot})'); return False
 
 
 # Vision returns Cyrillic/Greek look-alikes even with en-US only ('Оccиpy' -> ^Occupy$ missed, 13 empty Canyon spots
