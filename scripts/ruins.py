@@ -193,11 +193,23 @@ CAVE = [(x0 + 170 * k, 686 + 127 * r) for r, (x0, n) in enumerate([(368, 3), (28
 CAVE_PORTAL = CAVE.pop(9)
 
 
+GOBLIN_PORTAL = (540, 1150)   # Goblin Merchant's cave: he fills the middle, the portal stands in the bottom row, no loot (Knight I 2026-12-02)
+
+
+def goblin_cave(im):
+    """The portal's violet glow (blue > red; crystals are red > blue) on the bottom spot: 221 of 441 dots there, none on a floor."""
+    px, py = GOBLIN_PORTAL
+    return sum(c[0] > 90 and c[2] > 180 and c[0] < c[2] - 10 and c[1] < c[2] - 60 for y in range(py - 60, py + 61, 6)
+               for x in range(px - 60, px + 61, 6) for c in [im.getpixel((x, y))]) > 60
+
+
 def collect_cave():
     """Mysterious Cave: every tile's item is collected by a tap (Amethyst, gold, ... - Nick 2026-11-27: collect the cave
     loot, then leave). Tap all 18 tiles left to right, top to bottom, then the portal back to the floor.
     ponytail: one cave layout seen (Kratos); the leftover check knows pink crystals only - another item's colour goes
     into cave_pink once one is on screen."""
+    if goblin_cave(grab()):   # a tile tap opens his shop (gem prices): popup -> 'not in the cave' -> cave -> ... 21 min
+        tap_wait(*GOBLIN_PORTAL); time.sleep(1.5); return log('    Mysterious Cave: Goblin Merchant, back through the portal')
     for sweep in (1, 2):                                            # a 2nd sweep only when a reward toast ate a tap
         for x, y in CAVE: tap_wait(x, y)
         time.sleep(1.2); im = grab()
@@ -209,7 +221,7 @@ def collect_cave():
 
 def explore():
     """On a floor: tap towards the target until the ruin is finished ('done') or the stamina is out ('stamina')."""
-    floor, target, lit, idle, last = None, None, False, 0, None
+    floor, target, lit, idle, last, caves = None, None, False, 0, None, 0
     while True:
         im = grab(); b = ocr(im)
         if find(b, r'End this exploration'):                      # Ultimate Chest claimed
@@ -217,6 +229,8 @@ def explore():
             wait(r'Ruin List', 10); log(f'  floor {floor}: Ultimate Chest, exploration ended'); return 'done'
         if find(b, BUY): tap_wait(938, 636); return 'stamina'   # the 200-diamond offer: X, never Confirm
         if find(b, r'Mysterious Cave'):                           # a side room a tile led into: collect its crystal loot, then the portal back (Nick 2026-11-27)
+            caves += 1
+            if caves > 3: raise Stop('Mysterious Cave: 3 tries, still in it')   # looped 26 min (Kratos 11-27), 21 min (Knight I 12-02)
             collect_cave(); continue
         if find(b, r'Special Event'):                             # an NPC's request popup (Wizard's Request, bishop1 2026-11-26): X - the floors first
             tap_wait(988, 240); time.sleep(1); log('    Special Event popup closed'); continue
@@ -232,6 +246,7 @@ def explore():
         f = next((int(m[1]) for *_, t in b if (m := re.search(r'Floor (\d).?3\b', t))), None)
         st = stamina(b)
         if f is None or st is None: raise Stop(f'not a ruin floor: {joined(b)[:200]}')
+        caves = 0
         if f != floor: floor, target, lit = f, None, False; log(f'  floor {f}/3, stamina {st}')
         idle = idle + 1 if (st, f) == last else 0; last = (st, f)
         if idle >= 4: raise Stop(f'floor {f}: 4 taps changed nothing (stamina {st})')

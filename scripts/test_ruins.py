@@ -40,4 +40,10 @@ for r in range(0, 9):
 assert path(grid, (10, 2))[0] == 3, path(grid, (10, 2))           # round the roadblock: (8,1) -> (9,2) -> the chest
 assert path(grid, (10, 2), [(8, 2)])[0] == 2, path(grid, (10, 2), [(8, 2)])   # burnt: (9,2) -> the chest
 assert path({(7, 5): DARK}, (7, 5)) == (None, None) and path({(7, 5): DARK}, (7, 5), [(6, 4)])[0] == 1   # walled in -> the burnt neighbour opens it
+# Goblin Merchant's cave (Knight I 2026-12-02): the portal's violet on the bottom spot, not a magenta crystal
+from PIL import Image
+from ruins import GOBLIN_PORTAL as gp, goblin_cave
+for c, want in (((123, 40, 206), True), ((230, 110, 200), False), ((66, 49, 41), False)):
+    im = Image.new('RGB', (1080, 1920), (66, 49, 41)); im.paste(c, (gp[0] - 40, gp[1] - 40, gp[0] + 40, gp[1] + 40))
+    assert goblin_cave(im) == want, c
 print('ok')

@@ -28,7 +28,9 @@ def tap(x, y): subprocess.run(['adb', '-s', D, 'shell', 'input', 'tap', *dev(x, 
 
 def focus():
     out = subprocess.run(['adb', '-s', D, 'shell', 'dumpsys', 'window'], capture_output=True, text=True).stdout
-    return next((l for l in out.splitlines() if 'mCurrentFocus' in l), '')
+    # the LAST line is live: `dumpsys window` prints the last ANR's record first - a Play Store hang on Kong (2026-12-02) read
+    # as "game not in front" = 10 relaunches, then as the ad while the live focus was null = ads cut, no reward
+    return ([l for l in out.splitlines() if 'mCurrentFocus' in l] or [''])[-1]
 
 
 def in_game(): return 'AppActivity' in focus()
@@ -130,25 +132,49 @@ def home():
     return is_main()
 
 
+def find_x(im):
+    """Centre of an ad's close X in a top corner, or None: two crossing diagonals of one colour, the 4 gaps between the
+    arms clearly another. Its place moves per ad: Vungle (1015,65), AppLovin (1005,124) - Tiger 2026-12-02."""
+    import numpy as np
+    a = np.asarray(im.convert('RGB')).astype(int); best = None
+    for x0, x1 in ((870, 1050), (30, 210)):
+        c = a[35:185, x0:x1]
+        at = lambda dx, dy: np.abs(a[35 + dy:185 + dy, x0 + dx:x1 + dx] - c).max(axis=2)
+        for h in (10, 12, 14, 16, 18, 20, 24):
+            arms = np.max([at(sx * d, sy * d) for sx in (1, -1) for sy in (1, -1) for d in (h // 2, round(h * .8))], axis=0)
+            gap = np.min([at(dx, dy) for d in (round(h * .6), h) for dx, dy in ((d, 0), (-d, 0), (0, d), (0, -d))], axis=0)
+            score = np.where((arms <= 45) & (gap >= 45), gap - arms, 0)
+            y, x = np.unravel_index(score.argmax(), score.shape)
+            if score[y, x] and (best is None or score[y, x] > best[0]): best = (score[y, x], (int(x) + x0, int(y) + 35))
+    return best and best[1]
+
+
+AD_SPOTS = ((1014, 82), (1004, 124), (60, 50))   # no X seen: where ads had one (top-left = BUTCHERBOX's skip, 11-28)
+
+
 def watch_ad(timeout=180, log=print):
     """After an ad-button tap (no-pass accounts, Nick 2026-11-08: watch the ads): no ad took over -> True at once.
-    Ad activity (Mintegral MBRewardVideoActivity) -> closed as early as possible (Nick 2026-11-30: an early close keeps
-    the reward; was: wait out the countdown / 60 s): from the start, every ~2 s Back, the top-right X (1014,82) - lower
-    (1004,124) on some -, the top-left skip (60,50); a "Confirm to close?" dialog = no reward yet -> resume, retry in 15 s. A store page / browser that opens
-    is Backed out / force-stopped. True once the game is in front again; the caller checks the reward popup."""
+    Ad activity (Mintegral MBRewardVideoActivity) -> watched >= 60 s and until its countdown is gone 6 s (Nick 2026-12-02:
+    back to waiting, the early close of 11-30 left ads stuck), then every ~2 s: the X it
+    sees (find_x), else Back, every 3rd time one of AD_SPOTS. A tap that opened a store page / browser = a wrong spot, not
+    tapped again in this ad (Nick 2026-12-02: recheck, don't repeat the mistake); the store is Backed out / force-stopped.
+    A "Confirm to close?" dialog = no reward yet -> resume, retry in 15 s. True once the game is in front again; the
+    caller checks the reward popup."""
     t0 = time.time()
     while time.time() - t0 < 6:
         if not in_game(): break
         time.sleep(1)
     else: return True
     log(f'    ad: {focus().strip()[-45:]}')
-    tries, hold = 0, 0
+    tries, hold, seen, last, bad = 0, 0, time.time(), None, []
+    wrong = lambda p: any(abs(p[0] - q[0]) < 30 and abs(p[1] - q[1]) < 30 for q in bad)
     while time.time() - t0 < timeout:
         f = focus()
         if 'AppActivity' in f: log(f'    ad closed after {time.time() - t0:.0f}s ({tries} close taps)'); return True
         # no window in front = the ad still loading, not another app (pulling the game up there = no ad at all)
         if 'mCurrentFocus=null' in f: time.sleep(1); continue
         if f and not any(p in f for p in PKGS):   # a close tap opened Play Store / settings / feedback (Gambler 11-18)
+            if last: bad.append(last); log(f'    ad: the tap at {last} opened another app -> not there again'); last = None
             # Back first (the store page closes, the ad is in front again) - on the store-build clones the launcher intent
             # alone left Play Store's sign-in page up 6x (Gambler 2026-11-27); then the icon-tap intent (running task to
             # the front, no restart; Nick)
@@ -163,8 +189,8 @@ def watch_ad(timeout=180, log=print):
                                                'android.intent.category.LAUNCHER', '1'], capture_output=True)
             log(f'    ad opened {f.strip()[-50:]} -> back to the game'); time.sleep(2); continue
         if time.time() < hold: time.sleep(2); continue   # resumed after a close-confirm: let the countdown run
-        try: boxes = ocr()
-        except RuntimeError: boxes = []   # screencap hung 3x under a playable (Gambler/bishop1 2026-11-13): no read, the close taps below still run
+        try: im = grab(); boxes = ocr(im)
+        except RuntimeError: im, boxes = None, []   # screencap hung 3x under a playable (Gambler/bishop1 2026-11-13): no read, the close taps below still run
         # the ad asks to confirm the close = closing now forfeits the reward (Nick 2026-11-30: storm free-ticket ads closed
         # via "Close it" gave no ticket, Tiger/Knight I/II) -> never confirm: resume, wait 15 s, try closing again
         if find(boxes, r'(?i)^Close it$|confirm to close|not be rewarded|lose (the |your )?reward|^(close|skip) (video|ad)\?'):
@@ -173,18 +199,21 @@ def watch_ad(timeout=180, log=print):
             else: subprocess.run(['adb', '-s', D, 'shell', 'input', 'keyevent', '4'])
             log(f'    ad close-confirm ({time.time() - t0:.0f}s) -> {"resumed" if b else "Back"}, not closing yet: {joined(boxes)[:80]}')
             hold = time.time() + 15; continue
+        # countdown ("17s left to be rewarded" / "Reward in 15s") still at the top, or < 60 s in: let it run (40 s forfeited
+        # 2 rewards at 47-48 s, Boudior / Tiger 2026-11-15)
+        if find(boxes, r'\d+\s*s\b|rewarded|Reward in', (0, 0, 1080, 300)): seen = time.time()
+        if time.time() - t0 < 60 or time.time() - seen < 6: time.sleep(2); continue
         # Mintegral end card: the top-left (60,50) tap hits its ⓘ/! -> a "Feedback" dialog that Back and the X ignore ->
         # "ad did not close" after 180 s (Kratos, Tiger, Pawn II … 2026-12-01) -> close it with its own x, never tap there
         mintegral = find(boxes, r'(?i)mintegral')
         if find(boxes, r'^Feedback$') and find(boxes, r'^Submit$'):
             tap(*(find(boxes, r'^[xX]$', (650, 600, 1000, 800)) or (832, 688))); time.sleep(1); log('    ad: Feedback dialog closed'); continue
         tries += 1
-        if mintegral and tries % 3 == 0: tries += 2   # -> the X tap (tries % 3 == 2) instead of the top-left one
-        if tries % 3 == 2:   # playables ignore Back: the end card's X
-            tap(1014, 82); time.sleep(1.2)
-            f2 = focus()   # X sits lower on some (Bitunix, Pawn II 2026-11-28) - only while the ad is in front: on a store page
-            if 'AppActivity' not in f2 and any(p in f2 for p in PKGS): tap(1004, 124)   # it opened Play Store's ⋮ menu, 5x (Boudior 11-28)
-        elif tries % 3 == 0: tap(60, 50)   # end card with only a top-left '▶|' skip (BUTCHERBOX ad, 6 accounts 2026-11-28)
+        x = im and find_x(im); spot = AD_SPOTS[tries // 3 % 3 - 1]
+        if x and not wrong(x): last = x; log(f'    ad: X at {x}')
+        elif tries % 3 == 0 and not wrong(spot) and not (mintegral and spot[0] < 100): last = spot   # playables ignore Back
+        else: last = None
+        if last: tap(*last)
         else: subprocess.run(['adb', '-s', D, 'shell', 'input', 'keyevent', '4'])
         time.sleep(1.5)
     log(f'    ad still up after {timeout}s: {joined(ocr())[:120]}'); return False
