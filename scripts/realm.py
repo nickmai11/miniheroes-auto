@@ -172,8 +172,7 @@ def run(account, max_floor=3):
     global LOG, KEEP
     if not battle_on(): print('Floating Realm: no battle round now'); return
     KEEP = bool(re.search(r'^\s*realm_lineup:\s*keep', open(f'{R}/accounts/{account}.yaml').read(), re.M))
-    os.makedirs(f'{R}/logs/{account}', exist_ok=True)
-    import accounts; LOG = f'{R}/logs/{account}/{accounts.game_day()}.log'
+    import accounts; LOG = accounts.log(account)
     b = ocr()
     if not find(b, r'Stamina Cost'):                       # already exploring (re-run after a stop) -> carry on
         if not find(b, r'^Enter$'):                        # not on the event screen yet -> main screen banner
@@ -205,7 +204,8 @@ def run(account, max_floor=3):
         if find(b, r'^Claim$', (0, 1250, 1080, 1500)): tap_text(r'^Claim$', (0, 1250, 1080, 1500), b); continue
         fl = floor(b)
         if find(b, r'^Crush$') or find(b, r'^Attack$', (0, 1150, 1080, 1400)):
-            if fl in gates and gates[fl] in title: held.discard(fl)          # gate kill -> re-check the next floor
+            # gate kill (or a name OCR missed: Gambler 12-01 2nd Veteran Pilot read blank, stayed F2 at 2/2) -> re-check the next floor
+            if fl in gates and (gates[fl] in title or not title.strip()): held.discard(fl)
             if find(b, r'^Crush$'): say(f'  crush {title}'); tap_text(r'^Crush$', boxes=b); time.sleep(1)
             else: fight(b, title)
             continue

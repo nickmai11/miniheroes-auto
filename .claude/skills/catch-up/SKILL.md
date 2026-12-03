@@ -31,8 +31,8 @@ Use when Nick asks for "catch up" / "top-up" on Mini Heroes. Default: `scripts/a
    below is in that order, each with its runner step name; change the order there, then here.
    **Red dots only (Nick, 2026-10-27):** for claims (events, Tribe Clash Pack, Daily Mission, rewards icons) open/tap
    only what shows a red dot — no red dot = nothing to collect, don't open it to check. 0. `weekly_review` — **Sundays first** (Nick 2026-11-08): reads the Weekly Mission tab, decides whether the
-   50-Lucky-Stars row is needed for 180 and writes the day's plan; the fishing steps then use the Lucky Star bait only if
-   it is, else the account's default bait (ui-routine "Weekly Missions (Sunday pass)").
+   50-Lucky-Stars row is needed for 180 and writes the day's plan; needed → the fishing steps skip (`MANUAL`, left for
+   Nick, no bait swap — Nick 2026-11-29; ui-routine "Weekly Missions (Sunday pass)").
    1. `fishing_auto` — Fishing **first** (Nick, 2026-10-29 — Auto then runs during everything else): only start Auto
       (fishing) and claim completed order rewards — no order refreshing, no Benefit
    2. `arena` — Ranking Rewards gift boxes first (Nick, 2026-10-29), then exhaust free tickets (`scripts/arena.py <account>`),
@@ -111,7 +111,7 @@ left in a bad state), then per step done/skipped (+why), every paid action + pri
 locked + points, new findings (coords/behaviour not in the docs).
 ```
 
-**Log (Nick, 2026-10-28):** `daily.py` appends everything to `logs/<account>/<game day>.log` (game day starts 12:00 local).
+**Log (Nick, 2026-10-28):** `daily.py` appends everything to `logs/<game day>/<account>.log` (game day starts 12:00 local).
 Append each helper's final answer to the same file (`=== helper` header) — it's the record of what each account did.
 
 ## Hard rules

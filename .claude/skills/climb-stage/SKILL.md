@@ -37,5 +37,5 @@ ones named, else `scripts/accounts.py climb_stage`. Details: `scripts/doc.sh "Cl
      next call moves it back (`home()`); else report.
 6. Nick changes a lineup mid-run → stop, `--record`, recheck (step 3), resume.
 
-Report per account: start → end stage, defeats/swaps (log lines `[climb_stage]` in `logs/<account>/<game day>.log`),
+Report per account: start → end stage, defeats/swaps (log lines `[climb_stage]` in `logs/<game day>/<account>.log`),
 every exit 1/2 and what was done about it. No gems are ever spent here.

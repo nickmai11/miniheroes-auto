@@ -41,7 +41,6 @@ missions:
     canyon_clash: true
   fishing:
     min_order_rewards: 2
-    ticket_pack_gem_price: 50
   divine_weapon: true
   adventure_stage: 3
   patrol:
@@ -57,7 +56,7 @@ missions:
     realm: [4] # red stone x1000
     tundra: [2] # Nick 2026-12-02
   floating_realm_packs: [free, support, motivation] # FR Pack, its event week: free 20 gems + Support 80 gems; $ packs (Stargems): value $0.99, joy $4.99 (Nick, 2026-11-03)
-  relic_shovel_buys: [] # relic shovel + buys, each once at exactly this gem price (Nick 2026-11-04: default 80; Kong 80/160/240; Cmajor 80/160)
+  relic_shovel_buys: [80] # resumed (Nick 2026-11-30); relic shovel + buys, each once at exactly this gem price
   pet_arena: # Nick 2026-11-18: 2 random sprites on every account (Kong keeps 1)
     strategy: stamina_order
     order: random

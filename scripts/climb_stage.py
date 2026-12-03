@@ -38,8 +38,7 @@ gd = str(accounts.game_day())
 def log(a, msg):
     line = f"{time.strftime('%F %T')} [climb_stage] {msg}"
     print(a, line, flush=True)
-    os.makedirs(f'{R}/logs/{a}', exist_ok=True)
-    open(f'{R}/logs/{a}/{gd}.log', 'a').write(line + '\n')
+    open(accounts.log(a, gd), 'a').write(line + '\n')
 
 
 def step(a, xy, pat, to=20):

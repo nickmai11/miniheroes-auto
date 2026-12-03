@@ -318,6 +318,9 @@ def stable_board(tries=12):
         off = 0
         g = read(im)
         if g == prev: return g, im
+        # a lit multi chest's glowing art flickers M <-> ./? every other grab (Tiger 12-01: never settled) -> settled, keep the M
+        if prev and len(g) == len(prev) and all(a == b or 'M' in (a[0], b[0]) for ra, rb in zip(g, prev) for a, b in zip(ra, rb)):
+            return [[a if a[0] == 'M' else b for a, b in zip(ra, rb)] for ra, rb in zip(g, prev)], im
         prev = g; time.sleep(0.35)
     raise Stop('board never settled (12 reads)')
 
@@ -529,8 +532,7 @@ if __name__ == '__main__':
     ACCOUNT = a[0]; dry = '--dry' in a
     mx = int(a[a.index('--max-digs') + 1]) if '--max-digs' in a else None
     day = str(accounts.game_day())
-    LOG = None if os.environ.get('ACCOUNT') else os.path.join(HERE, '..', 'logs', ACCOUNT, day + '.log')  # daily.py tees itself
-    if LOG: os.makedirs(os.path.dirname(LOG), exist_ok=True)
+    LOG = None if os.environ.get('ACCOUNT') else accounts.log(ACCOUNT, day)  # daily.py tees itself
     main(run, ACCOUNT, dry, mx)
 else:
     LOG = None

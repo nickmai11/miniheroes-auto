@@ -70,10 +70,16 @@ Nick commands, Claude executes on all accounts in parallel — never picks targe
 - **Orders** come from Nick in the session (or Discord): target base + action (march / attack / station). Unknown map
   until the first battlefield; naming agreed during the Sun 02:00 setup window.
 - **Free revives: automatically, as soon as available** (a per-account watcher during the match, no order needed).
+- **Defeated** (Nick 2026-11-29): close the result popup, close the revive popup, go back and re-enter CT, wait for the
+  free revive from there (big Revive reopens the popup when the cooldown is over), then resume the last order —
+  `ct_revive.sh`.
 - **Revive scrolls (item revives): only on Nick's order.**
 - **Every move: one 20-diamond speed-up** (exactly one per march; tick "Don't show again" on its confirm popup if it
   appears). Note the rules: no speed-up is offered when the remaining march is ≤ 10 s, i.e. a single hop.
 - Speed target: order typed → all accounts acting in ~10 s (script path, no screenshot reads in the loop).
+- **Unresponsive account mid-match = maybe someone else logged in → leave it** (Nick 2026-11-29): no recovery, no
+  relaunch, no more orders or revives on it; say which one once and keep the others going. Applies before the lag rule
+  below.
 - **Lag: resume, don't stall** (Nick 2026-11-22, note for the next match). CT is laggy (11-08: `screencap failed 3x`,
   `NO popup` on a Siege, accounts left on the wrong screen). An account whose order fails gets back to the battlefield
   by itself (full map / popup → back; out of CT → `ct_enter.sh`; game crashed → `boot.sh` + `ct_enter.sh`) and redoes
@@ -90,6 +96,10 @@ Nick commands, Claude executes on all accounts in parallel — never picks targe
 - The full map (minimap tap) shows only icons + base labels, no node names; node labels are read on the battlefield
   view. Deployed Lineup: battlefield **Lineup** `(540,1780)` (back is `92,1810`) → tap hero cards (row 1 at y 1260,
   x 136/336/536/736/936) → **Save** `(540,1808)`; ↺ `(1006,1082)` clears; no Quick Deploy on this screen.
+
+- Live (11-29): **re-entering CT (back → Enter) centres the view on the account** — the way to find it before an order;
+  the full map ignores taps. A main base is tapped via its `Main Base N` line (the `S237` line is too far below the
+  building: `NO popup`). A revived account respawns at our base; its resume needs the target on screen.
 
 ## Map and target names (in-game terms — Nick 2026-11-22; replaces the A1–E3 grid of 2026-11-05)
 
@@ -155,6 +165,14 @@ second, ignoring the tribe name. A tribe's original base is `150` (= Base 1, no 
 The table must therefore map `<number> [base N]` → position: after any capture or Displaced relocation Nick says so
 (or an order names a base not in the table) → one more OCR pass over the map before acting.
 
+**Navigation (Nick 2026-11-29: accounts hung on the full map, wandered to Poseidon's Ruins):** every move between
+screens goes through `scripts/ct_nav.py` — it names the screen (battlefield, hub, full map, node / queue / ranking
+popup, defeat, Tribe, Poseidon & other events, main), takes the one step that fits and re-reads; `--center` re-enters
+so the view is on the account. Never a blind back + Enter (back from the hub leaves CT, and the Enter spot on the Tribe
+screen is the Poseidon card). `ct_siege.py` refuses to act off the battlefield (`NO screen`). `scripts/ct_keep.sh
+[minutes]` = the corrector for a live match: any account on a stray screen is put back at once, one idle at our base
+gets the current order (`/tmp/ct_order`: target / action / drag); accounts an order is driving are left alone 15 s.
+
 **Scripts (2026-11-08):** `scripts/ct_enter.sh <serial>...` = main → Tribe → Crystal Throne → Enter on every instance in
 parallel; `scripts/ct_do.sh <ct1|ct2|ct3|all|name,name> [tap.py args]` = the same taps on every account of a group in
 parallel (`CT_TOOL=ct_tap.py` for OCR text taps: `ct_do.sh ct1 '^Lineup$' 80,1810`), serial map in `/tmp/ct_serials.txt`
@@ -162,7 +180,7 @@ parallel (`CT_TOOL=ct_tap.py` for OCR text taps: `ct_do.sh ct1 '^Lineup$' 80,181
 Still unmapped (taps are dead before the countdown ends): the node popup with March / Attack / Station, the 20-diamond
 speed-up popup and its "Don't show again" tick — map them on one account in the first minute of the match. No revive
 `scripts/ct_revive.sh [minutes]` = free-revive watcher on every account (~1 s polls: taps Free Revive through its 60 s
-cooldown until it takes, reopens the popup via the big Revive button 840,1600 if it was closed — 11-08 Cris/PuPu/pawn1
+cooldown until it takes, reopens the popup if it was closed: big Revive button 840,1600 → our base 540,1280 → back + re-enter CT (Nick 2026-11-29; 2 re-entries without it → leave the account) — 11-08 Cris/PuPu/pawn1
 sat defeated with it closed — stops at free `Times:0/5`; never Revive Now). Windows: layout 1 (plain `layout.js`, Nick 2026-11-29; was `LAYOUT=ct`).
 taps (node positions on the device, the tap-on-base popup with March / Attack / Station, the 20-diamond speed-up popup
 and its "Don't show again" tick) get mapped during the setup hour and written here.

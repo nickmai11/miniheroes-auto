@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # Patrol: Claim All, then Speed Patrol while the price is Free or <= patrol.max_gem_price (never the 100 one).
-# usage: D=<serial> scripts/patrol.py <account> [--claim-only]     (main screen must be open)
+# --weekly-100: ONE more at exactly 100 gems - the Sunday weekly pass, Speed Patrol row at 14/15 (Nick 2026-11-29).
+# usage: D=<serial> scripts/patrol.py <account> [--claim-only | --weekly-100]     (main screen must be open)
 # The Tip shows "(Remaining chances today: N)" and a price button (Free / 50 / 100 …), both read with OCR before
 # every tap; N must drop by 1 after each buy. exit 0 = done, 1 = unexpected screen (v_patrol.png).
 # UNTESTED (written 2026-10-28 from saved screenshots) — run on one account first, watch it.
@@ -20,7 +21,7 @@ def tip():
     return (int(m.group(1)) if m else None), price
 
 
-def run(account, claim_only=False):
+def run(account, claim_only=False, weekly100=False):
     cfg = open(os.path.join(HERE, '..', 'accounts', account + '.yaml')).read()
     cap = int(re.search(r'patrol:(?:\n\s+.*)*?\n\s+max_gem_price:\s*(\d+)', cfg).group(1))
     tap_wait(983, 1463)                                   # patrol bag -> Loot dialog
@@ -37,7 +38,8 @@ def run(account, claim_only=False):
         tap_wait(337, 1590)
         while len(bought) < 10:
             n, price = tip()
-            if price >= 100 or price > cap:
+            one100 = weekly100 and price == 100 and 100 not in bought   # one buy at exactly 100, read on screen
+            if (price >= 100 or price > cap) and not one100:
                 print(f'next Speed Patrol costs {price} gems; not bought'); break
             if n == 0: print('no Speed Patrol chances left'); break
             tap_wait(540, 1164)                           # buy -> Congratulations
@@ -56,4 +58,4 @@ def run(account, claim_only=False):
 
 
 if __name__ == '__main__':
-    main(run, sys.argv[1], '--claim-only' in sys.argv)
+    main(run, sys.argv[1], '--claim-only' in sys.argv, '--weekly-100' in sys.argv)

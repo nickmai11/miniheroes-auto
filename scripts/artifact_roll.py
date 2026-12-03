@@ -65,7 +65,14 @@ def run(max_cycles=1000, max_spend='0'):
             raise Stop(f'Wish shows 280 (gem price), not paying: {joined(boxes)[:200]}')
         if not find(boxes, r'^Auto$', (840, 1620, 1040, 1700)): raise Stop('Auto toggle not found')
         tap_wait(540, 1638)                                        # Wish (Auto ticked -> Auto Wish box)
-        wait(r'(?i)auto wish|^confirm$|mythic', 6)               # a new artifact can pop before the box reads (Kong 2026-11-09: Devil Fruit)
+        try: wait(r'(?i)auto wish|^confirm$|mythic', 6)          # a new artifact can pop before the box reads (Kong 2026-11-09: Devil Fruit)
+        except Stop:   # Wish tap ignored, screen still the Artifact tab (Pawn II / Bishop I 2026-11-30, 4 instances busy) -> once more
+            b = ocr()
+            if find(b, r'(?i)auto wish|^confirm$|mythic'): pass
+            elif find(b, r'^Wish$', (300, 1580, 780, 1700)) and not find(b, r'^280$', (300, 1580, 780, 1700)):
+                print(f'cycle {n}: Wish tap ignored -> once more'); tap_wait(540, 1638)
+                wait(r'(?i)auto wish|^confirm$|mythic', 8)
+            else: raise
         t0, cancel = time.time(), True
         while time.time() - t0 < CYCLE:
             im = grab(); boxes = ocr(im)

@@ -62,7 +62,7 @@ def visible(name):
             swipe(540, 1450, 540, 1450 - 2 * ROW, 2000); time.sleep(1.5)
 
 
-def pick(boxes, picks, slot=slot_name):
+def pick(boxes, picks, slot=slot_name, back=(r'^Guess$', (900, 1800, 1080, 1920))):
     """Clear old guesses, pick the 3, Save, close. `slot` reads a banner's tribe name (the Floating Realm band differs)."""
     for rank in (1, 2, 3):                 # Nick: existing guesses -> tap them off, start fresh (tapping the slot does nothing)
         if slot(boxes, rank):
@@ -76,7 +76,7 @@ def pick(boxes, picks, slot=slot_name):
         print(f'{rank}: {have}')
     tap_wait(540, 1656)                                       # Save (OCR misses it once it turns green)
     time.sleep(1); tap_wait(972, 222)                         # close (no toast; no reopen check, Nick 2026-10-29)
-    wait(r'^Guess$', 8, (900, 1800, 1080, 1920))
+    wait(back[0], 8, back[1])
     print(f'saved: {[*picks]}')
 
 if __name__ == '__main__':

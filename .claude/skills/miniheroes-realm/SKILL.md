@@ -11,7 +11,7 @@ Use when Nick asks for "floating realm", "realm" or "use up the stamina" on a Mi
    `accounts/<account>.yaml`.
 2. **Script first (no LLM):** `scripts/boot.sh <idx>` (main screen), then `D=<serial> scripts/realm.py <account>`.
    It explores until stamina < the explore cost, claims the reached **Target** stamina milestones, then goes back to the main screen. One log line per fight, Lair, or
-   floor decision, plus `done: N explores, F<floor>, points A -> B`. It logs to `logs/<account>/<game day>.log` itself.
+   floor decision, plus `done: N explores, F<floor>, points A -> B`. It logs to `logs/<game day>/<account>.log` itself.
    Outside a battle round it prints `no battle round now` and does nothing.
    All accounts (`accounts/tasks.yaml` `realm`): `scripts/fr_all.sh` (boot + realm.py on each, parallel); launchd runs it Wed/Thu/Fri 04:30 local
    (`com.nickm.miniheroes-fr`, log `logs/launchd-fr.log`). In Tribe Clash weeks (alternate weeks) the same job runs `tc.py` instead.

@@ -24,14 +24,12 @@ assert packs == (1, 50) and 'no refresh after buying' in err, (packs, err)
 packs, err = run(['NOSCROLL 0', '0 None'])                              # unreadable after the buy: stop buying
 assert packs == (1, 50) and err is None, (packs, err)
 
-# Shrimp Bait in use -> every fishing step skips, nothing swapped (Nick 2026-11-25)
+# Sunday plan 'stars' -> fishing skips untouched, left for Nick (2026-11-29); fishing_rewards still runs
+import datetime
 taps = []
-daily.ocr = lambda: [(940, 1440, 90, 40, 'Bait'), (480, 1540, 120, 40, 'Swap'), (150, 1060, 90, 30, 'In use'), (440, 390, 200, 40, 'Shrimp Bait')]
 daily.tap_wait = lambda *p: taps.append(p)
-daily.wait = lambda *a: daily.ocr()
-daily.time.sleep = lambda s: None
-daily.ACCOUNT = 'test'
-for step in (lambda: daily.set_bait('Basic Bait'), lambda: daily.fishing(''), lambda: daily.fishing_rewards('')):
-    assert step() == daily.SHRIMP, step()
-assert (539, 1557) not in taps and (982, 1222) not in taps, taps      # no Swap, no Auto
+daily.ACCOUNT, daily.GAME_DAY = 'test', datetime.date(2026, 11, 29)   # a Sunday
+os.makedirs('/tmp/miniheroes-state', exist_ok=True); open(daily.weekly_plan_file(), 'w').write('stars')
+assert daily.fishing('') == daily.STARS and not taps, taps
+os.remove(daily.weekly_plan_file())
 print('ok')

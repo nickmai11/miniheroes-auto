@@ -42,6 +42,10 @@ this skill only adds the dailies-specific ones. Mission details, coords and acco
    runner ends, start on its undone boxes — never wait for the other accounts to finish.
    `dailies_all.sh` runs `done.sh` itself only when the checklist says `Not done (0)`.
    **Report** per account (CLAUDE.md "Reporting"); the runner prints every paid action with its price.
+   **Pet Arena first, always (Nick, 2026-11-30 — late Auto Deploy wastes his time):** a `FAIL pet_arena` is acted on
+   at once, never left for the end: the runner retries it after its next 3 steps, and when a runner ends with
+   `pet_arena` left → `daily.py <acct> pet_arena` that minute. By the end of the dailies every account is at 40 or
+   close, with Auto Deploy confirmed running (`pet_count` starts it when short); report each account's count.
    **Every account must reach the 160 Daily Mission chest** (Nick, 2026-11-03): 16 of the 18 rows are scripted (not
    Upgrade Statue, Purchase with Diamonds). Below 160 → open that account's Daily Mission, match the open rows to
    their steps (`scripts/doc.sh "Daily Mission"`, "The 18 daily rows"), run / helper the missed step, then report.
@@ -79,7 +83,7 @@ prompts; the doc is the single source.
 
 The game UI is **English** on every account (Nick, 2026-10-28); the scripts match English button text.
 
-**Log (Nick, 2026-10-28):** `daily.py` appends everything to `logs/<account>/<game day>.log` (game day starts 12:00 local).
+**Log (Nick, 2026-10-28):** `daily.py` appends everything to `logs/<game day>/<account>.log` (game day starts 12:00 local).
 Append each helper's final answer to the same file (`=== helper` header) — it's the record of what each account did.
 
 ## Hard rules (dailies only — the rest are CLAUDE.md's)

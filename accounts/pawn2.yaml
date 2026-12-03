@@ -10,8 +10,8 @@ missions:
     abandoned_mine: 0
     ancient_battlefield: 0
     mysterious_forest: 0
-    moonlight_temple: 80
-    gem_mine: 80
+    moonlight_temple: 0 # diamonds on hold (Nick 2026-11-30), was 80
+    gem_mine: 0 # diamonds on hold (Nick 2026-11-30), was 80
 
   arena:
     tribe: Peakaboo
@@ -40,12 +40,11 @@ missions:
     canyon_clash: true
   fishing:
     min_order_rewards: 2
-    ticket_pack_gem_price: 50
   divine_weapon: true
   adventure_stage: 3
   patrol:
-    speed_patrol: until_100 # keep buying until the price shows 100 gems, then stop
-    max_gem_price: 50
+    speed_patrol: free_only # diamonds on hold (Nick 2026-11-30), was until_100
+    max_gem_price: 0 # diamonds on hold (Nick 2026-11-30), was 50
     claim_all: true
   rune_synthesis: 1
   grocery_free_chests: true
@@ -55,8 +54,8 @@ missions:
     ruins: [4]
     realm: [2] # red stone x1000
     tundra: [2] # Nick 2026-12-02
-  floating_realm_packs: [free, support] # FR Pack, its event week: free 20 gems + Support 80 gems (+ motivation, 400 gems: all but Chien Than/pawn1); $ packs (Stargems): value $0.99, joy $4.99 (Nick, 2026-11-03)
-  relic_shovel_buys: [80] # relic shovel + buys, each once at exactly this gem price (Nick 2026-11-04: default 80; Kong 80/160/240; Cmajor 80/160)
+  floating_realm_packs: [free] # diamonds on hold (Nick 2026-11-30), was [free, support]
+  relic_shovel_buys: [] # diamonds on hold (Nick 2026-11-30), was [80]
   pet_arena: # Nick 2026-11-18: 2 random sprites on every account (Kong keeps 1)
     strategy: stamina_order
     order: random

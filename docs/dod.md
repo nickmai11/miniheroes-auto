@@ -7,7 +7,7 @@ lines to each game-day log; a Done line here that it doesn't check = a `checklis
 
 ## Whole run
 
-- **Sundays:** the `weekly` step's line per account — **180 weekly chest ✓**, or what is short and why (daily cap / cost / stars); a Lucky Star swap counts as done only once the row reads 50/50 later (Nick, 2026-11-08).
+- **Sundays:** the `weekly` step's line per account — **180 weekly chest ✓**, or what is short and why (daily cap / cost / stars); a needed Lucky Star row = `MANUAL`, Nick fishes it by hand (2026-11-29).
 - **Dailies done** = every account shows the **160 Daily Mission chest ✓**. Only 2 of the 18 rows can't be scripted
   (Upgrade Statue, Purchase with Diamonds), so less than 160 means a step was missed → find it and do it.
 - **Allowed to stop early:** event closed (Pet Arena Thu–Sun, Storm Sun 06:00–Mon 17:00, Canyon Mon daytime), a price over the safeguard
@@ -42,6 +42,7 @@ lines to each game-day log; a Done line here that it doesn't check = a `checklis
 - `patrol_claim` — **Patrol claim** — Claim All → "Congratulations".
 - `rune` — **Rune** — 1 synthesis ("Congratulations … Rune"), no locked rune tapped.
 - `grocery` — **Grocery** — free chests show "Sold Out" (no Play Pass: after the 9 ad claims too); each config tile bought (or price > balance / sold out).
+- `friends` — **Friends** — after Send All no red gift icon on the visible rows (all grey).
 - `events` — **Events** — no red dot on any event hub tab (**Pet Arena, Golden Woods, 7777 Draws, Match Event, Weekly
   Event**) and none on **Floating Realm** (Nick, 2026-11-03); Tribe Clash / Crystal Throne dots are excepted
   (`checklist.py`, 2026-11-14); the 7777 dot stays once the daily claims are ticked (ui-routine "Events").

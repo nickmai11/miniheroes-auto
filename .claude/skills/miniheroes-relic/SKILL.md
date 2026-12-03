@@ -14,7 +14,7 @@ Use when Nick asks for "relics" or "dig" (not "mining" — that's Excelsior Vein
    and the configured shovel buys, then those shovels)
    `relic.py` on every `scripts/accounts.py relic` account (`accounts/tasks.yaml`) in parallel (~4 s per dig, 150 shovels ≈ 10 min). One line per
    account: `<account> exit 0 (done: N digs, shovels 0/150 left, items: …)`; output + screenshots in
-   `/tmp/miniheroes-relic/<account>/`, every dig also in `logs/<account>/<game day>.log`.
+   `/tmp/miniheroes-relic/<account>/`, every dig also in `logs/<game day>/<account>.log`.
    One account: `D=<serial> scripts/relic.py <account> [--dry] [--max-digs N]` — from the main screen, the Lost
    Continent map or the board; `--dry` only prints the board and the next dig.
    Run it in the background with one Monitor on its output for `exit 1` lines and act **the moment one appears** — never

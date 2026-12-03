@@ -37,7 +37,7 @@ If computer-use tools aren't available, use ADB instead (Nick approved, 2026-10-
 - Verify the attempt counter on screen before **and** after each sweep — never tap blindly.
 - Don't touch anything outside the missions listed in the config (shop, purchases, settings).
   Exception: the free red-dot claims in `docs/ui-routine.md` ("Shop freebies", "Play Pass claims"); never a $ button —
-  except the Floating Realm packs in an account's `floating_realm_packs` (Support 80 gems, Motivation ≤ 400 gems; `value` $0.99 / `joy` $4.99,
+  except the Floating Realm packs in an account's `floating_realm_packs` (Support 80 gems, Motivation ≤ 400 gems; `value` $0.99 (or ₫29,000) / `joy` $4.99 (or ₫129,000 — Nick, 2026-12-02),
   paid in Stargems), each once a day at exactly that price, only with the balance on screen covering it (Nick, 2026-11-03).
 - **Look only at decision points** (Nick, 2026-10-28, token cost): chain a step's fixed taps in ONE `tap.py` call with `--until x,y,r,g,b` on the expected next screen — exit 1 / timeout = unexpected → screenshot and decide. Read a screenshot before: any paid/priced tap, picking a target/opponent/row, reading a counter, the first tap of a step, and after any failed check. Never chain past a price or a choice.
 - Account on a different screen than the task needs → move it there (`home()` in flow.py, the one copy: back arrow, popups, Android
@@ -64,6 +64,8 @@ If computer-use tools aren't available, use ADB instead (Nick approved, 2026-10-
   on a cost confirmation (Fishing's "Confirm to refresh orders? Cost x1"): never tick it there, that popup is the price check.
 - **Scroll slowly** (every task): held drags ≥ 1.5 s, one at a time, read only once the screen is still — never fling,
   not even to reach an end.
+- **No script edits during a run** (Nick, 2026-12-02): a script that a running task uses is not changed until it ends — note the
+  problem, fix it after, test offline, then on one account, then all. Exception: Nick says to change it now.
 - **Rules beat scripts:** a script that contradicts a rule here or in a skill is a bug — say so and fix it. Describe
   what happened from the screen/log, never from code comments.
 - Waiting for the game (load, fight, animation): **poll, don't sleep long** (Nick, 2026-10-27: speed matters).
@@ -113,8 +115,8 @@ as it happens — not reconstructed at the end:
 
 - `<who>`: `coord`, `helper`, or `claude`. One line per tap batch / decision / script run / file edit / commit:
   what was done, what was seen, why it was chosen (esp. skips, paid taps with price, retries, anything off-spec).
-- `<log>`: game work → `logs/<account>/<game day>.log` (same file `daily.py` writes, so one timeline per account;
-  game day = `$(TZ=UTC date -v-5H +%F)`); anything else → `logs/claude/<date>.log` (create the dir if missing).
+- `<log>`: game work → `logs/<game day>/<account>.log` (same file `daily.py` writes, so one timeline per account;
+  game day = `$(TZ=UTC date -v-5H +%F)`); anything else → `logs/<date>/claude.log` (create the dir if missing).
 - `logs/` is gitignored, so helpers may write it despite "don't edit the repo".
 
 ## Working with Nick

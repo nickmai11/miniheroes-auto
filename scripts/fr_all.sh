@@ -4,7 +4,7 @@
 # exits before booting anything. The two events alternate weekly (Nick, 2026-11-10): fr battle weeks = Tue 2026-11-03 + 14n,
 # tc = the weeks between (Tue 2026-11-10 + 14n); same Tue/Wed/Thu 10:00-22:00 UTC rounds.
 # launchd: ~/Library/LaunchAgents/com.nickm.miniheroes-fr.plist, Wed/Thu/Fri 04:30 local (+07) = Tue/Wed/Thu 21:30 UTC,
-# 30 min before the round ends; output -> logs/launchd-fr.log, per-account lines -> logs/<account>/<game day>.log.
+# 30 min before the round ends; output -> logs/launchd-fr.log, per-account lines -> logs/<game day>/<account>.log.
 # The plist runs it under `caffeinate -i -s` (idle sleep is 1 min: after a scheduled wake the Mac slept mid-boot risk).
 # Needs AC power + lid open (or an external display): a closed lid sleeps regardless.
 # The Mac wakes itself at 04:29 Wed/Thu/Fri (pmset repeat wakepoweron, /Library/Preferences/SystemConfiguration/com.apple.AutoWake.plist
@@ -37,7 +37,8 @@ while IFS='|' read -r i a name _; do
   case $line in
     *" ready "*) ;;
     *) echo "$a SKIPPED (${line:-no boot line})"
-       echo "$(date '+%F %T') [fr_all] $ev skipped: boot ${line:-no boot line}" >> "$R/logs/$a/$("$HERE/accounts.py" game-day).log"
+       L="$R/logs/$("$HERE/accounts.py" game-day)"; mkdir -p "$L"
+       echo "$(date '+%F %T') [fr_all] $ev skipped: boot ${line:-no boot line}" >> "$L/$a.log"
        continue;;
   esac
   (export D=$(grep -o '127\.0\.0\.1:[0-9]*' <<<"$line"); run "$a"

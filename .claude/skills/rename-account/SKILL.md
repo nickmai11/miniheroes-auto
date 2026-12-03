@@ -13,6 +13,6 @@ description: Rename one of Nick's Mini Heroes accounts everywhere - "<account> h
    `scripts/rename_account.py <old key> <new key> [--name <instance name>] --dry`, read the list, run it without `--dry`.
    It renames `accounts/<old>.yaml` (`name` + `mumu_instance`), the old key / name / instance in every repo file
    (not `docs/archive/`, not the in-game lists of step 1), the MuMu instance (`vmName` in its bundle's
-   `setting/vm.json`), `logs/<old>` and `/tmp/miniheroes-state/<old>-*`. Instance names have no spaces (scripts read
+   `setting/vm.json`), `logs/*/<old>.log` and `/tmp/miniheroes-state/<old>-*`. Instance names have no spaces (scripts read
    them with `\S+`). Check `mumu-cli info all` shows the new name, and handle the "still mention" files by hand.
 3. Prettier on the changed `.md` files (CLAUDE.md "Docs"), log the action, and offer the commit.

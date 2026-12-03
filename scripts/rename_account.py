@@ -2,7 +2,7 @@
 # Rename an account everywhere (Nick 2026-11-20, xfaktor -> pawn1): accounts/<old>.yaml -> <new>.yaml (name +
 # mumu_instance), the old key / display name / instance name in every repo file (not docs/archive, not the in-game
 # name lists own_accounts.txt / tribe_*.txt: those hold in-game names, see the rename-account skill), the MuMu instance
-# (vmName in its bundle's setting/vm.json, instance must be stopped), logs/<old> and /tmp/miniheroes-state/<old>-*.
+# (vmName in its bundle's setting/vm.json, instance must be stopped), logs/*/<old>.log and /tmp/miniheroes-state/<old>-*.
 # usage: scripts/rename_account.py <old key> <new key> [--name <display = instance name>] [--dry]
 import glob, json, os, re, subprocess, sys
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -49,7 +49,7 @@ def main():
         if not dry:
             v = json.load(open(vm)); v['vmName'] = name; json.dump(v, open(vm, 'w'), indent=4)
 
-    moves = [(f'{R}/logs/{old}', f'{R}/logs/{new}')] if os.path.isdir(f'{R}/logs/{old}') else []
+    moves = [(f, f[:-len(old) - 4] + new + '.log') for f in glob.glob(f'{R}/logs/*/{old}.log')]
     moves += [(s, s.replace(f'/{old}-', f'/{new}-', 1)) for s in glob.glob(f'/tmp/miniheroes-state/{old}-*')]
     for s, d in moves:
         print('mv', s, '->', d)

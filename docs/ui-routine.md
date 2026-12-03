@@ -74,7 +74,7 @@ updates the docs. Set each instance to 1080×1920 first (see "Starting the game"
 **Whole run: `D=<serial> scripts/daily.py <account> [step ...]`** — runs the Daily run order end to end from the
 main screen, one OK/SKIP/FAIL/MANUAL line per step, ending with `LEFT FOR HELPER: …` (see the dailies skill).
 Steps: pet_arena (Mon–Wed) fishing arena patrol arena2 storm shop play_pass trials tower sanctuary gate ruins beast arena3 recruit hero tribe divine
-stage patrol_claim rune grocery events treasury tribe_clash_packs fishing_rewards daily_mission play_pass2 pet_count (Mon–Wed) (`pet_check` = catch-up only).
+stage patrol_claim rune grocery friends events treasury tribe_clash_packs fishing_rewards daily_mission play_pass2 pet_count (Mon–Wed) (`pet_check` = catch-up only).
 **Run overview: `scripts/summary.sh <run dir>`** — per account OK/SKIP counts, FAIL/MANUAL/paid lines, LEFT FOR HELPER (one call instead of grepping logs).
 
 Use `D=<adb serial> scripts/tap.py x,y [x,y ...] [-o out.png] [-w 270|540]` for every tap (device coords):
@@ -163,11 +163,12 @@ Forest `(870,1310)`, Temple `(870,1696)`.
   chests 2–4 = a grey **▶ Free** button (same grey as Sold Out — the button colour checks don't see it, only the text);
   the chest popup's own **Free** is still green; Storm free tickets = **Claim** + camera icon. `flow.watch_ad()` after the
   tap: ad = another activity in front (Mintegral `MBRewardVideoActivity`, AdMob `AdActivity`, `VungleActivity`) →
-  **closed at once** (Nick, 2026-11-30: an early close keeps the reward — Gambler grocery 11-30: AdMob ads closed at 11 s,
-  chest claimed, Sold Out; was: wait out the countdown / ≥ 60 s): every ~1.5 s Back, the top-right X `(1014,82)`, the
-  top-left skip `(60,50)`; a close-confirm dialog ("Confirm to close? You will not be rewarded" / Close it) = closing
-  now forfeits the reward → **never confirm** (Nick, 2026-11-30: Storm ads closed via Close it gave no ticket — Tiger,
-  Knight I, Knight II): resume (Continue / Resume / Cancel, else Back), wait 15 s, try closing again. ~10–15 s per ad; the game's reward popup proves the claim.
+  **the only tap is an X seen on screen** (`find_x()`, top corners; Nick, 2026-12-02: fast and precise): from the network's earliest
+  safe time on (`AD_WAIT`: AdMob at once, AppLovin 20 s, Vungle + Mintegral 30 s, others 60 s — 694 logged ads) and 3 s after
+  the last countdown seen; then look again (video → end card → download page each have an X). No X → keep looking, one Back
+  at 90 s, give up at 120 s (screen saved in `logs/ads`; a labelled one goes to `scripts/ads`, `test_watch_ad.py`). A tap
+  that opened Google Play / another app marks that spot wrong for this ad. A close-confirm dialog ("Confirm to close? You
+  will not be rewarded" / Close it) → **never confirm** (Nick, 2026-11-30): resume, wait 15 s, try again. The game's reward popup proves the claim.
   Scripted: Storm (`storm.py`), Common Recruitment and Grocery chests (2026-11-08); Wish Festival Gift Free Pack still
   unmapped on a no-pass account → skip and report.
 - Unmapped, leave alone: main-screen "Mars's Gift". (Ancient Ruins: own section, runner step `ruins`.)
@@ -468,7 +469,7 @@ Mapped 2026-10-26 on Cmajor via ADB (device coords). Daily: **2 Common, 1 Ancest
    more chances show; some accounts/days only get 1. The Free button stays green at "Chances: 0" — read the counter
    ("Chances: 0" with no timer = done for the day). A cooldown (~5 min) shows between
    free chances; never pay.
-   - **No Play Pass** (pawn1 2026-11-08): the button reads **▶ Recruit 1** under "Purchase Play Pass to skip ad" — a video ad per draw (`watch_ad()`, closed at once), then the result cards → Confirm as usual; gems must not move. `RECRUIT_COMMON=<n>` env caps the common draws of a re-run (0 = none, e.g. artifact-only leftovers).
+   - **No Play Pass** (pawn1 2026-11-08): the button reads **▶ Recruit 1** under "Purchase Play Pass to skip ad" — a video ad per draw (`watch_ad()`), then the result cards → Confirm as usual; gems must not move. `RECRUIT_COMMON=<n>` env caps the common draws of a re-run (0 = none, e.g. artifact-only leftovers).
 3. **Ancestor Summon** tab `(896,1610)` → **Free** `(310,1355)` (red dot) → result → **Confirm**
    `(300,1755)`. **Never "Recruit 1"** on the result screen (spends a ticket). Button then shows
    "Free after HH:MM:SS".
@@ -799,7 +800,7 @@ Mapped 2026-10-26 on Cmajor via ADB (device coords). Free only.
    Manual: tap a chest showing **Free** → popup must say Free (never a gem price) → claim → wait ~4.5 s → dismiss
    `(540,1850)` (`(540,120)` can close Grocery). Popup Free pixel `(480,1344)`: green (123,206,49) = claimable,
    grey (173,178,189) = cooldown. Growth Chest gives +80 gems per claim; Resource Chest can roll +50.
-   - **No Play Pass** (pawn1 2026-11-08): chests 2–4 show a grey **▶ Free** (the top-row colour scan sees Sold-Out grey; `grocery.py` reads the "Free" text instead) → the popup's green Free → video ad (`watch_ad()`, closed at once) → _Congratulations_ popup = claimed (no popup after 2 ads → stop). 9 ads for the 3 chests.
+   - **No Play Pass** (pawn1 2026-11-08): chests 2–4 show a grey **▶ Free** (the top-row colour scan sees Sold-Out grey; `grocery.py` reads the "Free" text instead) → the popup's green Free → video ad (`watch_ad()`) → _Congratulations_ popup = claimed (no popup after 2 ads → stop). 9 ads for the 3 chests.
 4. **`grocery_buy`** (per account, optional; part of the runner's `grocery` step, same visit as the chests since 2026-11-12 — OCR price/balance, price icon colour = balance icon, popup price = tile price): for each shop tab listed, buy each listed tile **once**. Tabs at
    y=546: Sanctuary `(452,546)`, Tribe `(732,546)`, Ruins `(980,546)`; swipe the tab bar `900→200` → Realm
    `(604,546)` (Tundra further). Tiles are numbered 1–12 left→right, top→bottom; price buttons at
@@ -810,6 +811,55 @@ Mapped 2026-10-26 on Cmajor via ADB (device coords). Free only.
      Compare the **whole** coin icon (mean of its coloured pixels, left of the number) with the balance icon — a single
      sample point hit the icon's edge and skipped Realm tile 4 every day from late Oct to 2026-11-03 (fixed, bought on Knight II).
 5. Close ✕ `(966,222)`.
+
+## Friends: Send All (dailies, right after Grocery) — mapped on Boudior 2026-12-02
+
+Runner step `friends` (Nick, 2026-12-02; dailies only). Main → ☰ `(994,1625)` → **Friends** `(900,1590)` (the popup
+opens ~2 s late: wait for "Send All") → yellow **Send All** `(876,1506)`. Free, no popup: every row's gift icon
+`(≈880, row)` turns from a red box to a grey silhouette — the runner checks no red gift is left on the 5 visible rows.
+Close ✕ `(972,240)` → main. Never **Delete** (green, left of Send All), never the Application List / Recommended tabs.
+Already sent → the tap changes nothing.
+
+## Autumn Quest: Puzzle Adventure (event hub tab) — mapped on Boudior 2026-12-02
+
+Event hub `(896,340)` → bottom tab **Autumn Quest** (≈ `(650,1820)` in the Pet Arena / 7777 / Autumn / Match / Weekly
+set; find it by label). 7 days. Sub-tabs at y≈340: Puzzle Adventure `166`, Mystery Chest `414`, Exchange Rewards `662`,
+Merchant Dora `900` (red dot up-right of each).
+
+- **Puzzle Adventure** = 4×4 board, one task per piece: tiles x = `180 / 374 / 566 / 760`, y = `690 / 884 / 1076 / 1270`.
+  A tile opens a **Task** popup (text, `(n/N)`, Reward, **GO** `(540,1254)`); close it by a tap outside `(540,1700)`.
+  GO only leaves to the main screen (Tribe Sign-In piece) — no deep link. Rules `?` `(1008,512)`: each piece = a task
+  reward (100 gems, all 16); 4 in a row or column = a stage gift (boxes right of each row x=`970`, under each column
+  y≈`1460`; a tap shows the content — row 1: 3 items ×15 / ×10 / ×8); all 16 = 4 rewards incl. 1000 gems. Diamonds can
+  finish a task only on the last day (not top-up / diamond-spending tasks) → never.
+- **Tasks are never done for the event** (Nick, 2026-12-02): they fill up from the dailies only; no step is run to push one.
+
+  | Row | Col 1                                | Col 2                      | Col 3                        | Col 4                                  |
+  | --- | ------------------------------------ | -------------------------- | ---------------------------- | -------------------------------------- |
+  | 1   | Send 1 message in the Server channel | Use 100 Hero Fragments     | Spend 3000 Diamonds          | Collect 60000 Emeralds in Canyon Clash |
+  | 2   | Arena challenges ×30                 | Tribe Sign-In ×3           | Quick Patrol ×15             | Synthesize Runes ×20                   |
+  | 3   | Diamond buys in the Grocery ×6       | Clear Secret Sanctuary ×3  | Send gifts to friends ×20    | Common Recruitment ×10                 |
+  | 4   | Help Tribe members ×5                | Spend 300 Bread in Fishing | Clear the Land of Trials ×30 | Any purchase ×1 ($)                    |
+
+- **Collect** (Nick, 2026-12-02; runner step `events` → `autumn_quest()`): the puzzle rewards, the
+  Mystery Chest's free gift and Merchant Dora's free item. A finished piece = yellow tile with a red dot on its top-right corner → tap → Task popup `(n/N)` with a
+  yellow **Claim Reward** where GO was `(540,1254)` → Congratulations (100 gems) → close on its "Tap anywhere to close"
+  line; the piece then flips over (walked on Boudior, piece 4-1). **Stage gift claim not seen yet**: the runner taps a
+  gift box only with a red dot and acts only on a reward popup / Claim Reward, else MANUAL. Never GO.
+- **Sticky dots:** the Mystery Chest sub-tab dot stayed on Boudior after its gift (12-02 noon) but was gone on Bishop I
+  that evening, where **Exchange Rewards** carried one (a row affordable; never exchanged), so the Autumn Quest hub tab and main-screen banner keep
+  a dot → not leftovers; the runner judges the tab by the Puzzle sub-tab dot (seen with another sub-tab selected) and
+  Dora's tile.
+- **Mystery Chest:** Day 1–5 packs at $9.99 → never (buying all 5 gives the chest's prize). Gift icon top-left `(90,510)` with
+  a red dot (≈ `(142,475)`) = free daily gift, **collected** (Nick, 2026-12-02; `autumn_quest()`): one tap → Congratulations →
+  close; icon and dot go. **Prize choice** (free, changeable): the `+` / item on the chest `(540,749)` → "Please select the
+  item you want": 1 Lv.6 Gem Choice Pack `(227,1030)`, 2 Restraining Stone, 3 Artifact Origin Stone, 4 Mythic Minted Coin,
+  5 Eternal Starmark Choice Chest → green frame → **Save** `(540,1542)`. **Nick's pick: Lv.6 Gem Choice Pack** (2026-12-02, set
+  on all). Once a Day pack is bought the tap only shows the prize's info (Cmajor).
+- **Merchant Dora:** daily shop. Tile 1 **Free** `(164,1150)` (red dot) → popup "Gold Coin Pack (2h)" → green **Free**
+  `(540,1204)` → Congratulations → tile shows Sold Out. Every other tile has a gem price (450–3375) → never.
+- **Exchange Rewards:** event drops (leaf, pumpkin, ginkgo, carrot, wheat — from Patrol, Arena wins, Land of Trials,
+  Canyon Clash, Secret Sanctuary, Puzzle Adventure) → **Exchange** rows. Exchange = consume → never ("Collect only").
 
 ## Events (red dots)
 
@@ -843,12 +893,13 @@ token, ticket, draw, coin or key, even free ones — just claim what's given. Ba
 - **Main-screen banner dots** (`banner_dots()`, the events step's last check): **Storm Battlefield**'s dot is visit-only —
   nothing to claim (Rewards all ticked, ticket + = used video / 30 gems), it clears after opening the banner screen; the
   **Weekly Event** banner (named by its "4d 0h" timer) can keep a dot a few seconds after its hub claim (bishop1 +
-  pawn1 2026-11-12). `events()` runs the **storm step again** (tickets + Rewards — Nick 2026-11-26: a leftover dot is probably Storm's; Knight I had 2/5 tickets back and a rank reward; was a bare visit) on **any** banner dot (the 2nd card rotates Storm / **Dragon Temple**, so
-  a dot is named by whichever face showed — Tiger 2026-11-14) and re-reads once before calling it MANUAL. **Crystal
+  pawn1 2026-11-12). `events()` re-reads the dots once, then reports; it **never runs Storm again** (Nick, 2026-12-02;
+  was: the storm step again on any leftover dot, since 11-26). Storm's dot (tickets back since its step) is not a leftover; the 2nd card rotates
+  Storm / **Dragon Temple**, so a dot is named by whichever face showed (Tiger 2026-11-14). **Crystal
   Throne** (same slot as Tribe Clash) is skipped like Tribe Clash: its dot = the free Value Pack, claimed by the later
   `tribe_clash_packs` step. **Dragon Temple** (opens every few days; 2nd tab of the Storm screen) = a PvP ladder: Challenge
   the players ranked just above you, tickets top-left (bishop1 6), "Reward for 100 place". **Unmapped, not in the dailies
-  — ask Nick.** Its dot (`banner Dragon Temple`, or `banner Unlocks in …` for its timer face) and a bare timer dot (`banner 18h23m`) are **not reported** (Nick 2026-11-29). Its dot stays while tickets are left (bishop1 2026-11-14 → MANUAL); Knight II's cleared on a visit.
+  — ask Nick.** Its dot (`banner Dragon Temple`, or `banner Unlocks in …` for its timer face) and a bare timer dot (`banner 18h23m`, `banner 3d 17h`) are **not reported** (Nick 2026-11-29). Its dot stays while tickets are left (bishop1 2026-11-14 → MANUAL); Knight II's cleared on a visit.
   Each face has its own dot, so `banner_dots()` reads frames for 8 s, not one; a dot counts only when 2 frames in a row show it (a card sliding by drags its art's red through the box for one frame — Knight I 2026-11-26, Dragon Temple → `banner Opens in 23h20m`).
   Step line (Nick 2026-11-14: report only what's wrong): `OK events: no red dot left` / `MANUAL red dots left: [...]`;
   the claims go to an indented `claimed: …` log line.
@@ -1085,6 +1136,9 @@ High to Low / 4 except Cmajor). The game's own default is 4 / High to Low, so ea
   open a dropdown, just Start. **No free attempts left** ("Not enough free deployment attempts" after Start, or "attempts
   used up" on Join) **= done for the day**, however it got done. The top-left ticket counter is NOT the free attempts
   (it read 0 on accounts that could still Start).
+- **A game restart cancels Auto Deploy** (Nick, 2026-12-02): after any reload on Mon–Wed (`boot.sh`, a runner's relaunch after a
+  stuck ad / crash) join and start Auto Deploy again at once: `daily.py <acct> --force pet_arena` (`--force`: `pet_arena` is a
+  once-a-day step). Also when the run itself was told to skip Pet Arena.
 - **Reading the arena** (traced 2026-11-03): pool = "Participating Pet: N/64" → N < 64 = open (decide on the count —
   the "X has deployed Y" ticker often hides the "Auto Deploy" label); a fight = only the "N Arena" header + a bar.
   Back from the pool goes straight to the Join screen (no dialog); only a fight asks "Exit this match?".
@@ -1268,7 +1322,9 @@ Knight I, Knight II 2026-11-26.
   2026-11-27). Its board is 3-4-5-4-3 tiles (170 px apart, rows 127 px apart from y 686); each item (pink crystal =
   Amethyst) is collected by a tap on its tile, free; the portal back stands on the centre tile `(538,940)` — not
   `(540,1168)`, the bottom row's middle tile (Kratos 11-27: the script tapped that for 26 min). `collect_cave()` taps the
-  18 tiles left to right, top to bottom, then the portal; the cave stays open from the floor's portal tile (empty after).
+  18 tiles left to right, top to bottom, then the portal; the cave stays open from the floor's portal tile (empty after). **Goblin
+  Merchant's cave** (Knight I 2026-12-02): he fills the middle, no loot, the portal stands in the bottom row `(540,1150)`; a tap on
+  him opens his shop (65–1800 gems → never). `goblin_cave()` sees the violet portal there → only the portal is tapped.
   **Special Event** popup (an NPC's request, e.g. Wizard's Request: find its hat on a floor → reward; tabs Wizard's
   Request / Goblin Merchant): ✕ `(988,240)`; the script closes it and goes on (from bishop1's helper screenshots,
   2026-11-26 — not yet met by the new script).
@@ -1279,7 +1335,7 @@ Knight I, Knight II 2026-11-26.
 - Back arrow `(92,1810)`: lineup → floor → **main** screen (the hub's goes to main too, not the Adventure panel). The
   bottom-right **Exploration Assistant** `(944,1810)` on a floor opens a menu (Benefit / Special Event / Ruins Shop).
 - Stamina seen: Small ruin ≈ 27 (Cmajor, by hand, 5 roadblocks); Tiger's Frozen Cliff 13 for floor 2 alone.
-- Not known yet: what a tap on a card at 0 does, which lit chest is the Ultimate Chest, the goblin in the Mysterious Cave, NPC quest rewards, a Medium ruin, the Search price after 50, the Ruins Shop, the hub's Benefit, what the `n/50`
+- Not known yet: what a tap on a card at 0 does, which lit chest is the Ultimate Chest, NPC quest rewards, a Medium ruin, the Search price after 50, the Ruins Shop, the hub's Benefit, what the `n/50`
   bar gives, whether rewards left on a floor are lost at Exit.
 
 ## Poseidon's Ruins (Tribe, 3 attacks)
@@ -1429,5 +1485,6 @@ stamina left over before a reset is lost.
    OCR read Stargems "620" as "6201ng Realm"). Close ✕ `(972,228)`.
    Free Pack's button reads **Claim**; Support (80 gems) and Motivation (400 gems) buy straight away → reward popup →
    Sold Out. A **$ button opens a Tip "Pay with N Stargems … Cancel | Confirm"** ($0.99 = 60 Stargems) → Confirm →
-   reward popup (bishop1, 2026-11-03). All target packs are at the top (Nick): Free + Support on the first screen, then
+   reward popup (bishop1, 2026-11-03). With a Google account signed in on the instance the buttons show **₫29,000 / ₫129,000**: the
+   equivalents, same Tip (60 / 300 Stargems; walked on Cmajor 2026-12-02) → bought (Nick, 2026-12-02). All target packs are at the top (Nick): Free + Support on the first screen, then
    **one slow 2-row drag** (`drag(1400, 640)`) shows Motivation, Value and Joy together.

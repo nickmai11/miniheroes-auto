@@ -23,10 +23,14 @@ from flow import Stop, find, joined, ocr, tap, tap_wait, wait
 hit = node(sys.argv[1])                                              # else: any part of the in-game name, as typed
 if len(hit) > 1: print('NO ambiguous', sys.argv[1], '|', ' / '.join(hit)); sys.exit(1)
 # known name -> each word's first 3 letters: OCR garbles the ends ('Grizzy Hills', 11-08)
-name = r'\W*'.join(w[:3] + r'\w*' for w in hit[0].split()) if hit else sys.argv[1]
+name = r'\W*'.join(r'\s?'.join(w[:3]) + r'\w*' for w in hit[0].split()) if hit else sys.argv[1]   # OCR splits words too ('Storm Pe aks', 11-29)
 name, act = '(?i)' + name, (sys.argv[2] if len(sys.argv) > 2 else 'Siege').capitalize()   # any case (Nick 2026-11-22)
 from flow import swipe
-if find(ocr(), r'^Watchtower$'): tap_wait(92, 1810); time.sleep(0.8)       # full map open -> back to the battlefield
+from ct_nav import classify, busy
+busy()
+scr = classify(joined(ocr()))
+if scr == 'fullmap': tap_wait(92, 1810); time.sleep(0.8)                   # full map open -> back to the battlefield
+elif scr != 'battlefield': print('NO screen', scr, '(ct_nav.py first)'); sys.exit(1)   # never tap blind off the battlefield
 if len(sys.argv) > 3 and not find(ocr(), name):                            # drag x0,y0,x1,y1 to bring the node into view
     swipe(*map(int, sys.argv[3].split(',')), 500); time.sleep(1)
 b = ocr(); p = find(b, name)
@@ -50,3 +54,5 @@ if su and find(b, r'(^|\D)20(\D|$)', (su[0] - 300, su[1] - 60, su[0] + 300, su[1
     except Stop: pass                                                  # no tip: the first tap already sped it up
     b = ocr()
 print('OK' if find(b, r'Speed Up|Queue|Marching') else 'CHECK', '|', joined(b)[:200])
+time.sleep(0.5)
+if find(ocr(), r'Base Points|March Time|Attack Queue'): tap(540, 420)   # close the tower popup when done (Nick 2026-11-29): tap above it

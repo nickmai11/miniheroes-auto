@@ -5,7 +5,7 @@
 # after the count last changed (by hand, or an Auto Deploy restart) cover the missing ones - rounds count late; Sanctuary
 # done only at floors 10/10; Events done only with no red dot left (the step reports them, Tribe Clash excepted);
 # a "N/M done" / "forge N/M" short of M = open. A later no-op re-run line ("claimed nothing") keeps the earlier result.
-# Source = logs/<account>/<game day>.log: dailies runs and targeted re-runs (`daily.py <acct> [--catch-up] <step>...`);
+# Source = logs/<game day>/<account>.log: dailies runs and targeted re-runs (`daily.py <acct> [--catch-up] <step>...`);
 # full catch-up runs (`--catch-up`, no steps) are their own task - only their pet deployment count is used.
 # daily.py calls this after every run.
 # usage: scripts/checklist.py [<game day> [<account>...]]   (default: today's game day, every account with a log)
@@ -55,6 +55,9 @@ def parse(lines, catchup=False):
         m = LINE.match(l)
         if not m or 'already OK this game day' in m.group(3): continue   # that one points at an earlier OK
         tag, name, text = m.groups()
+        if name == 'events' and tag == 'MANUAL' and (m2 := re.search(r'red dots left: \[(.*)\]', text)):   # Dragon Temple's dots
+            keep = [d for d in re.findall(r"'([^']*)'", m2[1]) if not re.search(r'Dragon Temple|Unlocks in|^banner \d+h\s*\d+m$', d)]   # aren't reported (Nick 2026-11-29)
+            tag, text = ('MANUAL', f'MANUAL red dots left: {keep}') if keep else ('OK', 'no red dot left')
         if tag == 'OK' and NOOP.search(text) and p['res'].get(name, ('',))[0] == 'OK': continue
         p['res'][name] = tag, text
     return p
@@ -137,7 +140,7 @@ def render(acct, day, p):
     weekday = datetime.date.fromisoformat(day).strftime('%a')
     return '\n'.join([f'# {acct} - dailies {day} ({weekday})', '',
                       '## Grocery coins', ''] + coin_table(coins(res.get('grocery', ('', ''))[1])) + ['',
-                      f'{len(done)}/{len(rows_)} done. Runs: {", ".join(p["runs"])}. Source: `logs/{acct}/{day}.log`.', '',
+                      f'{len(done)}/{len(rows_)} done. Runs: {", ".join(p["runs"])}. Source: `logs/{day}/{acct}.log`.', '',
                       f'## Not done ({len(todo)})', ''] + [f'- [ ] {t}' for t in todo]
                      + ['', f'## Done ({len(done)})', ''] + [f'- [x] {t}' for t in done]) + '\n'
 
@@ -204,8 +207,13 @@ def highlights(day, accts, state=status, caccts=()):
     return '\n'.join(out) + '\n'
 
 
+def day_accts(day):
+    d = f'{ROOT}/logs/{day}'
+    return sorted(f[:-4] for f in os.listdir(d) if f.endswith('.log')) if os.path.isdir(d) else []
+
+
 def write(day, acct):
-    log = f'{ROOT}/logs/{acct}/{day}.log'
+    log = f'{ROOT}/logs/{day}/{acct}.log'
     if not os.path.exists(log): return None
     p = parse(open(log))
     if not p['runs']: return None                        # no dailies that game day (catch-up only)
@@ -272,6 +280,11 @@ def test():
     assert '- [ ] pet_arena: deployments 97/120 (+17 today)' in r and 'pet_count' not in r, r
     q = parse(log[:1] + ['12:30:00 OK tribe (137s): tribe done, request sent (cooldown 05:59:59); keeping the current Glory spot: higher than any empty one (highest_free); rewards: points 37452, claimed x0'])
     assert '  - tribe: canyon NOT done\n' in highlights('2026-11-11', [('kratos', q)]), highlights('2026-11-11', [('kratos', q)])   # Kratos 2026-11-13
+    dt = parse(log[:1] + ["12:40:00 MANUAL events (60s): MANUAL red dots left: ['banner Unlocks in 23h 10m', 'banner Dragon Temple']",
+                          "12:41:00 MANUAL events (60s): MANUAL red dots left: ['banner Dragon Temple', 'banner 18h26m']"])
+    assert dt['res']['events'] == ('OK', 'no red dot left'), dt['res']
+    assert parse(log[:1] + ["12:40:00 MANUAL events (60s): MANUAL red dots left: ['banner 1d 15h', 'banner 18h23m']"])['res']['events'] == ('MANUAL', "MANUAL red dots left: ['banner 1d 15h']")
+    assert parse(log[:1] + ["12:40:00 MANUAL events (60s): MANUAL red dots left: ['banner Dragon Temple']"])['res']['events'][0] == 'OK'
     q = parse(log[:1] + ['12:30:00 MANUAL tribe (90s): MANUAL tribe done, request NOT SENT (no cooldown timer after 2 taps); occupied x'])
     assert '  - tribe: request not made\n' in highlights('2026-11-11', [('q', q)]), highlights('2026-11-11', [('q', q)])
     h = highlights('2026-11-11', [('kong', p), ('tiger', parse(log[:1] + ['13:01:00     7777: MYTHIC hero (red, 20 fragments) x1 (7777_result.png)']))])
@@ -290,10 +303,10 @@ def test():
 if __name__ == '__main__':
     if sys.argv[1:] == ['--test']: test(); sys.exit()
     day = sys.argv[1] if len(sys.argv) > 1 else str(GAME_DAY)
-    accts = sys.argv[2:] or sorted(os.listdir(f'{ROOT}/logs'))
+    accts = sys.argv[2:] or day_accts(day)
     for a in accts:
         if p := write(day, a): print(f'checklist: {os.path.relpath(p, ROOT)}')
-    logs = [(a, f'{ROOT}/logs/{a}/{day}.log') for a in sorted(os.listdir(f'{ROOT}/logs'))]
+    logs = [(a, f'{ROOT}/logs/{day}/{a}.log') for a in day_accts(day)]
     accts = [(a, p) for a, log in logs if os.path.exists(log) and (p := parse(open(log)))['runs']]
     caccts = [(a, p) for a, log in logs if os.path.exists(log) and (p := parse(open(log), catchup=True))['runs']]
     if accts or caccts:

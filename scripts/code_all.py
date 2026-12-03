@@ -14,7 +14,7 @@ inst = {a: accounts.instance(a).lower() for a in accts}
 was_up = {a for a in accts if info()[inst[a]].get('state') != 'stopped'}
 def log(a, msg):
     print(f'{a}: {msg}', flush=True)
-    open(f'{R}/logs/{a}/{day}.log', 'a').write(f'{time.strftime("%F %T")} [claude] giftcode {code} -> {msg}\n')
+    open(accounts.log(a, day), 'a').write(f'{time.strftime("%F %T")} [claude] giftcode {code} -> {msg}\n')
 OK = r'Congratulations|already|has been used|been redeemed'   # reward popup, or the toast "This code has been used" (Cmajor 11-13)   # reward popup or "already redeemed" = done for this account
 def redeem(a, serial):
     """Until it's redeemed (Nick 2026-11-13: try until it does): up to 4 tries, a boot.sh restart of the game between tries."""

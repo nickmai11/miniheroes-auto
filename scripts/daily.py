@@ -3,17 +3,17 @@
 # usage: D=<serial> scripts/daily.py <account> [--catch-up] [step ...]   (main screen; default = all steps;
 #        --catch-up = the catch-up skill's shorter list; --force = re-run steps already OK this game day
 #        (state: /tmp/miniheroes-state/<account>-<game day>.done, game day starts 05:00 UTC))
-# Log: every line (incl. the mission scripts' output) is appended to logs/<account>/<game day>.log.
+# Log: every line (incl. the mission scripts' output) is appended to logs/<game day>/<account>.log.
 #        OUT=<dir> sets the scratch dir (default /tmp/miniheroes-<date>/<account>) for screenshots/scripts' files.
 # Each step starts and ends on the main screen (except a STAY pair: the next step goes on from the screen the first leaves). Output: one "OK|SKIP|FAIL|MANUAL <step>: ..." line per step, then
 # "LEFT FOR HELPER: ..." = steps a helper must do by hand (judgment steps + failures, each with a v_*.png).
 # exit 0 = ran to the end, 1 = lost the main screen (helper: recover, then re-run the steps after the last OK).
-# Never spends gems except through trials.py (cap-checked) and patrol.py (cap-checked).
+# Never spends gems except through trials.py (cap-checked) and patrol.py (cap-checked; + one 100-gem Speed Patrol in the Sunday weekly pass).
 # UNTESTED (written 2026-10-28 from saved screenshots) — run on one account first, watch it.
 import datetime, fcntl, os, re, subprocess, sys, time
 from stabilize import close_x
 from tap import dev, diff, thumb
-from flow import Stop, adventure, battle, find, grab, home, is_main, joined, lone_hero, near, ocr, swipe, tap, tap_text, tap_wait, wait, watch_ad
+from flow import PKGS, Stop, adventure, no_dynamic_fps, battle, find, grab, home, is_main, joined, lone_hero, near, ocr, swipe, tap, tap_text, tap_wait, wait, watch_ad
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 D = os.environ['D']
@@ -165,11 +165,9 @@ def refresh_row(row, mn):
 
 
 def fishing(cfg, orders=True):
+    if stars_needed(): return STARS
     mn = orders and re.search(r'min_order_rewards:\s*(\d+)', cfg)
-    tap_wait(624, 1780); boxes = wait(r'Order Info', 10)
-    time.sleep(0.6); back = ensure_bait(cfg)
-    if back == SHRIMP: return back
-    back += ', '; boxes = wait(r'Order Info', 6)   # Sunday: Lucky Star only if the weekly review needs the row, else the default bait (Nick 2026-11-08)
+    tap_wait(624, 1780); boxes = wait(r'Order Info', 10); time.sleep(0.6); back = ''
     packs = gems = 0
     if mn:
         tap_text(r'Order Info', boxes=boxes); b = wait(r'Daily Order', 8); time.sleep(0.5); b = ocr()
@@ -265,6 +263,33 @@ def pet_dialog(sprites, order):
     print('    pet: Auto Deploy dialog did not open', flush=True)
 
 
+def pet_settings(sprites, order, im, boxes, ok_s, ok_o):
+    """Auto Deploy dialog open -> (changes, boxes), or None when a fight covered the dialog mid-way -> the caller exits
+    and rejoins, like a fight before the dialog (Bishop I / Pawn II / Knight II 2026-11-30: a FAIL here left Auto
+    Deploy off for 45 min, Nick)."""
+    gone = lambda b: 'Deployed Sprite' not in joined(b)
+    changed = []
+    try:
+        if not ok_s:   # dropdown opens upward, rows 1-4; OCR misses lone digits there -> tap the row
+            tap_wait(700, 454); time.sleep(0.5); tap_wait(684, 152 + (int(sprites) - 1) * 74); changed.append(f'sprites {sprites}')
+        if not ok_o:
+            tap_wait(700, 620); tap_text(order, (540, 340, 860, 560), wait(order, 4, (540, 340, 860, 560))); changed.append(order)
+    except Stop:
+        if not gone(ocr()): raise
+        print('    pet: a fight covered the Auto Deploy dialog -> exit, rejoin', flush=True); return None
+    if changed: time.sleep(0.5); im = grab()
+    for (bx, by), want in PET_BOXES.items():
+        if ticked(im, bx, by) != want: tap_wait(bx, by); changed.append(f'box y{by} {"on" if want else "off"}')
+    if changed:                                          # verify only what we touched
+        im = grab(); boxes = ocr(im)
+        if gone(boxes): print('    pet: a fight covered the Auto Deploy dialog -> exit, rejoin', flush=True); return None
+        bad = [f'box y{by}' for (bx, by), want in PET_BOXES.items() if ticked(im, bx, by) != want]
+        if not pet_sprites(im, boxes, sprites): bad.append('sprites')
+        if not find(boxes, order, (540, 580, 860, 660)): bad.append('order')
+        if bad: raise Stop(f'Auto Deploy settings still wrong: {bad}')
+    return changed, boxes
+
+
 def pet_back(to_join=False):
     """Back out of the arena (Auto Deploy keeps running): to the Join screen (`to_join`) or the main screen. Back from
     the pet pool goes straight to Join; only a fight asks 'Exit this match?' -> Confirm (probe, Knight II 2026-11-03).
@@ -320,23 +345,11 @@ def pet_arena(cfg, stay=False):
         if st == 'running': pet_back(); return 'Auto Deploying already on'
         if st == 'open':
             r = pet_dialog(sprites, order)
-            if r: im, boxes, ok_s, ok_o = r; break
+            if r:
+                r = pet_settings(sprites, order, *r)
+                if r: changed, boxes = r; break
         pet_back(to_join=True)                           # fight on (also one starting just now): exit, rejoin (Nick)
     else: raise Stop('arena still full after 6 exit + rejoin')
-    changed = []
-    if not ok_s:   # dropdown opens upward, rows 1-4; OCR misses lone digits there -> tap the row
-        tap_wait(700, 454); time.sleep(0.5); tap_wait(684, 152 + (int(sprites) - 1) * 74); changed.append(f'sprites {sprites}')
-    if not ok_o:
-        tap_wait(700, 620); tap_text(order, (540, 340, 860, 560), wait(order, 4, (540, 340, 860, 560))); changed.append(order)
-    if changed: time.sleep(0.5); im = grab()
-    for (bx, by), want in PET_BOXES.items():
-        if ticked(im, bx, by) != want: tap_wait(bx, by); changed.append(f'box y{by} {"on" if want else "off"}')
-    if changed:                                          # verify only what we touched
-        im = grab(); boxes = ocr(im)
-        bad = [f'box y{by}' for (bx, by), want in PET_BOXES.items() if ticked(im, bx, by) != want]
-        if not pet_sprites(im, boxes, sprites): bad.append('sprites')
-        if not find(boxes, order, (540, 580, 860, 660)): bad.append('order')
-        if bad: raise Stop(f'Auto Deploy settings still wrong: {bad}')
     tap(*(find(boxes, r'^Start$', (300, 1480, 780, 1660)) or (540, 1570))); t0 = time.time()
     while True:
         t = joined(ocr())
@@ -372,7 +385,7 @@ def pet_progress():
     (the checklist's Pet Arena progress). Monday = 0; no logged value -> 40 per earlier event day."""
     n, prev = pet_deployments(), 0
     if GAME_DAY.weekday():
-        try: logged = re.findall(r'pet deployments (\d+)', open(os.path.join(HERE, '..', 'logs', ACCOUNT, f'{GAME_DAY - datetime.timedelta(days=1)}.log')).read())
+        try: logged = re.findall(r'pet deployments (\d+)', open(accounts.log(ACCOUNT, GAME_DAY - datetime.timedelta(days=1))).read())
         except OSError: logged = []
         prev = int(logged[-1]) if logged else 40 * GAME_DAY.weekday()
     print(f'    pet deployments {n} (yesterday {prev}, +{n - prev} today)', flush=True)
@@ -380,11 +393,14 @@ def pet_progress():
 
 
 def pet_count(cfg):
-    """LAST dailies step, Mon-Wed (Nick 2026-11-18: the checklist must show the Pet Arena progress): read-only count -
-    Auto Deploy is still running, so short is expected here; no restart, no MANUAL (the catch-up's pet_check judges)."""
+    """LAST dailies step, Mon-Wed (Nick 2026-11-18: the checklist must show the Pet Arena progress): the count, and when
+    short, pet_arena() so Auto Deploy is sure to run (a quick "already on" when it does - Nick 2026-11-30); no MANUAL
+    (short is expected while Auto Deploy runs; the catch-up's pet_check judges)."""
     if GAME_DAY.weekday() > 2: return 'SKIP closed (Mon-Wed only)'
     n, prev = pet_progress()
-    return f'pet deployments {n}/{prev + 40} (+{n - prev} today, Auto Deploy running)'
+    if n - prev >= 40: return f'pet deployments {n}/{prev + 40} (+{n - prev} today, all used)'
+    # short: make sure Auto Deploy runs ("already on" = a quick look) - a morning FAIL left 3 accounts at 0 (Nick 2026-11-30)
+    return f'pet deployments {n}/{prev + 40} (+{n - prev} today; {pet_arena(cfg)})'
 
 
 def pet_check(cfg):
@@ -662,7 +678,7 @@ def sanctuary_climb():
 def sanctuary_yesterday():
     """Last sanctuary result tag in yesterday's game-day log: 'OK' = 10/10 (swept / floor 10 won / all won), 'MANUAL' /
     'FAIL' = stopped short (a LOST floor, climb not finished), None = no line (account didn't run it)."""
-    try: text = open(os.path.join(HERE, '..', 'logs', ACCOUNT, f'{GAME_DAY - datetime.timedelta(days=1)}.log')).read()
+    try: text = open(accounts.log(ACCOUNT, GAME_DAY - datetime.timedelta(days=1))).read()
     except OSError: return None
     tags = re.findall(r'\b(OK|MANUAL|FAIL) sanctuary \(', text)
     return tags[-1] if tags else None
@@ -702,6 +718,10 @@ def sanctuary(cfg):
 
 
 def gate(cfg):
+    with no_dynamic_fps(): return _gate(cfg)   # Nick 2026-11-29: dynamic frame rate off for the Gate, restored after
+
+
+def _gate(cfg):
     adventure(r'Gate of Darkness'); boxes = wait(r'Chances left today', 10)
     def left(b):                                        # Vision reads a lone 0 as 'O' at full size (Cmajor 2026-11-02)
         m = re.search(r'Chances left today\W*([\dOolI]+)', joined(b))
@@ -1025,6 +1045,21 @@ def coin(im, x0, x1, cy):
     return [sum(p[i] for p in px) // len(px) for i in range(3)] if px else [0, 0, 0]
 
 
+def friends(cfg):
+    """Menu -> Friends -> Send All (Nick 2026-12-02; mapped on Boudior): free, no popup - every row's gift icon turns
+    from red to a grey silhouette. Never Delete (the green button left of Send All)."""
+    tap_wait(994, 1625); time.sleep(1); tap_wait(900, 1590); wait(r'^Send All$', 8)   # the popup opens ~2 s late
+    def unsent():                                        # a red gift box on one of the 5 visible rows
+        im = grab().convert('RGB')
+        return sum(1 for y in range(380, 1380, 4) for x in range(820, 940, 4)
+                   if (lambda p: p[0] > 200 and p[1] < 90 and p[2] < 90)(im.getpixel((x, y)))) > 10
+    before = unsent()
+    tap_text(r'^Send All$', (600, 1430, 1060, 1580)); time.sleep(1)
+    if unsent(): raise Stop('Send All tapped but a gift icon is still red')
+    tap_wait(972, 240)
+    return 'Send All: gifts sent' if before else 'Send All: already sent (no red gift before the tap)'
+
+
 def grocery_buy(cfg):
     """Grocery shop tabs: buy each configured tile once, in the shop's own coin only (price icon colour == balance
     icon), never over the balance; popup price must match the tile. Mapped on the Kong instance 2026-10-29. Runs inside
@@ -1109,9 +1144,7 @@ def daily_mission(cfg, close=None):
 
 
 def fishing_rewards(cfg):
-    tap_wait(624, 1780); wait(r'Order Info', 10); time.sleep(0.6)
-    if set_bait() == SHRIMP: return SHRIMP
-    boxes = wait(r'Order Info', 6)
+    tap_wait(624, 1780); boxes = wait(r'Order Info', 10); time.sleep(0.6)
     tap_text(r'Order Info', boxes=boxes); wait(r'Daily Order', 8)
     n = 0
     for y in (704, 1058, 1412):                          # "Claim" where Refresh normally is — never tap Refresh
@@ -1165,9 +1198,8 @@ def arena_claims():
     return f'wins {w}, chests claimed {got}' if got else f'wins {w}, nothing to claim'
 
 
-def open_canyon():
-    """Main (or the Tribe chat) -> Tribe -> Canyon map. The 8 h occupation ends with a *Resource* popup on entry ("resources gathering is
-    now completed", Collect Time 08:00:00) — "Attempts" shows behind it, so close it first: Confirm, dismiss (Nick, 2026-10-31)."""
+def to_tribe():
+    """Main (or the Tribe chat) -> the Tribe screen (Canyon Clash card)."""
     if is_main(): tap_wait(448, 1780)
     else:   # after tribe.py: the Tribe chat - its Lobby button is the Tribe screen, no trip to main (Nick 2026-11-26)
         b = ocr()
@@ -1181,7 +1213,13 @@ def open_canyon():
             time.sleep(1)
             if not find(ocr(), r'^Send$', (760, 1560, 1060, 1720)): break   # the chat's Send button gone = left the chat
         else: raise Stop('Canyon: Lobby tap left the Tribe chat up 3x')
-    time.sleep(1.5); tap_wait(540, 1090); boxes = wait(r'Attempts', 10)
+    time.sleep(1.5)
+
+
+def open_canyon():
+    """Main (or the Tribe chat) -> Tribe -> Canyon map. The 8 h occupation ends with a *Resource* popup on entry ("resources gathering is
+    now completed", Collect Time 08:00:00) — "Attempts" shows behind it, so close it first: Confirm, dismiss (Nick, 2026-10-31)."""
+    to_tribe(); tap_wait(540, 1090); boxes = wait(r'Attempts', 10)
     for _ in range(2):
         if not find(boxes, r'gathering is now completed|^Resource$'): return
         c = find(boxes, r'^Confirm$'); tap_wait(*(c or (540, 1460))); time.sleep(1); boxes = ocr()
@@ -1189,26 +1227,30 @@ def open_canyon():
     raise Stop('Canyon Resource popup did not close')
 
 
-def canyon_rewards():
+def canyon_rewards(open_at=(88, 745), back=r'Attempts'):
     """Called by canyon() on the fresh Canyon map: always open Rewards (88,745) — no red-dot gate, the dot was never
     seen on 11-05 — and Claim Reward while its button isn't grey (95,96,95 = nothing reached). Returns the points read
     on the panel as evidence."""
     if find(ocr(), r'Congratulations|Tap anywhere'): tap_wait(540, 120); time.sleep(1)  # late gains popup ate the Rewards tap (Cmajor 11-09)
-    tap_wait(88, 745); boxes = wait(r'Points Reward', 10); n = 0
+    tap_wait(*open_at); boxes = wait(r'Points Reward', 10); n = 0
     pts = next((t for x, y, w, h, t in boxes if 240 <= x + w // 2 <= 420 and re.fullmatch(r'\d{3,6}', t.strip())), '?')
     for _ in range(6):
         im = grab(); c = find(ocr(im), r'^Claim Reward$')
         if not c: break
         if not near(im.getpixel((c[0], c[1] + 40)), (255, 182, 16), 30): break   # grey button = no tier reached (text pixels mislead: Cmajor 11-05)
         tap_wait(*c); time.sleep(1.2); tap_wait(540, 1880); n += 1
-    tap_wait(972, 240); wait(r'Attempts', 10)            # back on the map
+    tap_wait(972, 240); wait(back, 10)                   # back on the map (or the Tribe screen)
     return f'points {pts}, claimed x{n}'
 
 
 def canyon(cfg):
     """Take a new EMPTY spot by the day's rule (scripts/canyon.py), then the Points Rewards — occupying earns the points
     (Nick 2026-11-04). No empty one -> MANUAL (helper attacks: a Sentinel, else a non-tribe player - Nick 2026-11-16)."""
-    if NOW.weekday() == 0 and 6 <= NOW.hour < 17: return 'SKIP closed until Mon 17:00'   # season Mon 10:00 -> Sun 23:00 UTC (in-game rules)
+    if NOW.weekday() == 0 and 6 <= NOW.hour < 17:   # season Mon 10:00 -> Sun 23:00 UTC (in-game rules)
+        # the season's unclaimed Points Rewards stay on the Tribe screen's Canyon card gift (red dot) in the truce (Nick, Kong 2026-11-30)
+        to_tribe()
+        if not red_dot(930, 1090, 1060, 1180): return 'SKIP closed until Mon 17:00, no leftover rewards (no red dot)'
+        return f'closed until Mon 17:00; leftover rewards: {canyon_rewards((948, 1168), r"Canyon Clash")}'
     open_canyon()
     if canyon.taken: out = 'spot taken earlier this run'  # the runner's retry re-occupied after a rewards FAIL (Knight II 11-05)
     else:
@@ -1230,7 +1272,7 @@ def canyon(cfg):
 canyon.taken = False
 
 
-HUB_TABS = {r'^Wish': 'wish_festival', r'^Pet|^Arena$': 'pet_arena', r'^Golden': 'golden_woods', r'^Draws|^7{3,}': '7777', r'^Match': 'match_event', r'^Weekly': 'weekly_event', r'^Limited': 'limited_recruitment', r'^J\w{2,3}ful|^Hol\w*day$': 'six_floor', r'^Rune Salv': 'rune_salvage'}
+HUB_TABS = {r'^Wish': 'wish_festival', r'^Pet|^Arena$': 'pet_arena', r'^Golden': 'golden_woods', r'^Draws|^7{3,}': '7777', r'^Match': 'match_event', r'^Weekly': 'weekly_event', r'^Limited': 'limited_recruitment', r'^J\w{2,3}ful|^Hol\w*day$': 'six_floor', r'^Rune Salv': 'rune_salvage', r'^Autumn': 'autumn_quest'}
 
 
 def banner_dots(secs=8):
@@ -1249,7 +1291,8 @@ def banner_dots(secs=8):
         for y in hits:
             b = min(boxes, key=lambda b: abs(b[1] + b[3] // 2 - y), default=None)
             name = b[4] if b else f'y{y}'
-            if not re.search(r'Tribe Clash|Crystal Throne', name) and f'banner {name}' not in found: found.append(f'banner {name}')
+            # Autumn Quest: its dot stays (Mystery Chest $ packs; Boudior 2026-12-02) - the hub visit's autumn_quest() judges it
+            if not re.search(r'Tribe Clash|Crystal Throne|Autumn', name) and f'banner {name}' not in found: found.append(f'banner {name}')
         if time.time() - t0 >= secs: return found
         time.sleep(1)
 
@@ -1285,6 +1328,41 @@ def golden_woods(left):
         tap_wait(88, 550); close_reward(); got.append('expedition gift')
     if dot(412) or (dot(660) and not deluxe) or red_dot(115, 490, 155, 530): left.append('golden_woods')
     return [f'golden woods {g}' for g in got]
+
+
+def autumn_quest(left):
+    """Autumn Quest (mapped on Boudior 2026-12-02). Nick 12-02: the puzzle rewards, the Mystery Chest's free gift, Merchant Dora's free item.
+    Puzzle Adventure: a finished piece = yellow tile with a red dot on its top-right corner -> tap -> Task popup with a
+    yellow 'Claim Reward' where GO was -> reward popup. Stage gift boxes (right of the rows, under the columns): claim
+    not seen yet -> tapped only with a dot, and only a reward popup / 'Claim Reward' is acted on. Merchant Dora: tile 1
+    'Free' -> popup green Free. Mystery Chest: the gift icon top left with a dot = free,
+    one tap -> reward popup. Never GO (= do the quest), a gem / $ price (its Day packs), Exchange."""
+    got, XS, YS = [], (180, 374, 566, 760), (690, 884, 1076, 1270)
+    tap_wait(166, 340); wait(r'Complete 4 pieces', 6)
+    spots = [(x, y, 'piece') for y in YS for x in XS] + [(970, y, 'gift') for y in YS] + [(x, 1460, 'gift') for x in XS]
+    for _ in range(26):                                  # 16 pieces + 8 gifts; a claimed piece can light a gift
+        time.sleep(1.5); im = grab()                     # the claimed piece flips over
+        hot = next(((x, y, k) for x, y, k in spots if red_dot(*((x + 50, y - 110, x + 105, y - 55) if k == 'piece'
+                                                               else (x + 25, y - 90, x + 85, y - 40)), im)), None)
+        if not hot: break
+        x, y, kind = hot; tap_wait(x, y); time.sleep(0.8); b = ocr()
+        c = find(b, r'^Claim Reward$', (300, 1190, 780, 1320))
+        if c: tap_wait(*c)
+        elif not find(b, r'Tap anywhere|Congratulations'):   # GO popup / gift tooltip: nothing to claim here
+            tap_wait(540, 1700); left.append(f'autumn_quest {kind} at {x},{y}: dot but no Claim Reward'); break
+        close_reward(); got.append(kind)
+    tap_wait(414, 340); wait(r'Purchase all packs', 6); time.sleep(0.8)
+    if red_dot(120, 450, 170, 500):                      # the free daily gift (Nick 2026-12-02: part of the event freebies)
+        tap_wait(90, 510); close_reward(); time.sleep(1); got.append('mystery gift')
+        if red_dot(120, 450, 170, 500): left.append('autumn_quest mystery gift dot left')
+    tap_wait(900, 340); wait(r'Daily Reset', 6); time.sleep(0.8)
+    tile = (40, 1080, 290, 1200)                         # tile 1's button: Free -> Sold Out
+    if find(ocr(), r'^Free$', tile):
+        tap_text(r'^Free$', tile); c = find(wait(r'^Free$', 5, (300, 1140, 780, 1270)), r'^Free$', (300, 1140, 780, 1270))
+        tap_wait(*c); close_reward(); got.append('dora free')
+        if find(ocr(), r'^Free$', tile): left.append('autumn_quest dora Free still up')
+    if red_dot(201, 180, 266, 250): left.append('autumn_quest puzzle dot left')   # Puzzle's sub-tab dot shows now (another sub-tab selected)
+    return [f'autumn quest {g}' for g in got]
 
 
 def limited_recruitment():
@@ -1425,8 +1503,8 @@ def wish_festival():
 REALM_PACKS = {'free': ('Free Pack', r'^(Free|Claim)$', None, 0),
                'support': ('Support Pack', r'^\D?80$', 'gems', 80),
                'motivation': ('Motivation Pack', r'^\D?\d{2,3}$', 'gems', 400),     # 400 on bishop1
-               'value': ('Value Pack', r'^\$0\.99$', 'stargems', 60),               # Tip: 60 Stargems (bishop1)
-               'joy': ('Joy Pack', r'^\$4\.99$', 'stargems', 300)}                  # ponytail: 300 = 5x Value, unseen
+               'value': ('Value Pack', r'^(\$0\.99|\D?29[.,]000)$', 'stargems', 60),   # Tip: 60 Stargems (bishop1); VND = a Google account signed in, same Tip (Cmajor 2026-12-02)
+               'joy': ('Joy Pack', r'^(\$4\.99|\D?129[.,]000)$', 'stargems', 300)}     # Tip: 300 Stargems (Cmajor)
 
 
 def balance(box):
@@ -1622,6 +1700,7 @@ def events(cfg):
                     tap_wait(90, 700); wait(r'^Achievement$', 6); out.append(f'pet achievement x{claim_yellow(r"^Achievement$")}')
                     tap_wait(972, 226)
             elif tab == 'golden_woods': out += golden_woods(left)
+            elif tab == 'autumn_quest': out += autumn_quest(left)   # its tab dot stays (Mystery Chest $ packs): judged by its own checks
             elif tab == 'limited_recruitment': out += limited_recruitment()
             elif tab == 'six_floor': out += six_floor(left)   # its tab dot stays (Wish Summon not rolled): judged by its cards
             elif tab == 'weekly_event':                      # 1st sub-tab: milestones; 2nd (Wish Merchant / Pet Shop / Recruit Store): Free Benefits
@@ -1647,24 +1726,17 @@ def events(cfg):
     for t in list(tabs)[:2]:
         tap_wait(tabs[t], 1840); time.sleep(1.2)
         final = {k: v or d for (k, v), d in zip(final.items(), read().values())}
-    left += [t for t, d in final.items() if d and t not in ('golden_woods', 'six_floor') and t not in left]
+    # 7777's tab dot is sticky like its banner's once the 15 daily Claims are ticked (only "Again" left; Cmajor 2026-11-30)
+    left += [t for t, d in final.items() if d and t not in ('golden_woods', 'six_floor', '7777', 'autumn_quest') and t not in left]
     if not home(): raise Stop('lost the main screen after the event hub')
     dots = banner_dots()
-    capped = re.search(r'storm_max_rank:', cfg)
-    # a storm_max_rank account's Storm dot can't clear (tickets kept) -> no Storm visit for it alone (Nick 2026-11-26)
-    if dots and not (capped and all('Storm' in d for d in dots)):   # Storm Battlefield's dot clears on a visit, Weekly Event's lags its hub claim (bishop1/pawn1 2026-11-12) -> re-read
-        # any dot, not just one named Storm: the 2nd card rotates Storm / Dragon Temple, so the name is whichever face
-        # showed (Tiger 2026-11-14: Storm's dot read as 'banner 1d 15h', the Dragon Temple timer). Dot clears a few s late.
-        # the storm step again, not a bare visit (Nick 2026-11-26: a leftover banner dot is probably Storm's - Knight I had 2/5 tickets back)
-        try: out.append(f'storm again: {storm(cfg)}')
-        except Stop as e: out.append(f'storm again: {e}')
-        if not home(): raise Stop('lost the main screen after the Storm Battlefield banner')
-        time.sleep(4); dots = banner_dots()
+    if dots: time.sleep(4); dots = banner_dots()   # Weekly Event's dot lags its hub claim (bishop1/pawn1 2026-11-12) -> re-read; Storm is never run again here (Nick 2026-12-02)
     # 7777's banner dot is sticky once its daily Claims are ticked (only "Again" left), and the hub step above always
     # looks at 7777 -> not a leftover (Knight I 2026-11-17: helper found all 15 days ticked); its nearest label can be the
     # 'Forever' timer (pawn2 2026-11-18)
-    # storm_max_rank accounts keep tickets by config -> Storm's dot never clears (pawn1, bishop1 2026-11-21: King +1 reached)
-    left += [d for d in dots if not re.search(r'7777|Draws|Forever', d) and not (capped and 'Storm' in d)]
+    # Storm's dot (tickets back since its step) is not a leftover either, nor the card it rotates with: Dragon Temple
+    # (unmapped PvP ladder, dot stays while its tickets last), 'Unlocks in', a bare 'banner 18h23m' / '3d 17h' timer (Nick 2026-11-29)
+    left += [d for d in dots if not re.search(r'7777|Draws|Forever|Storm|Dragon Temple|Unlocks in|^banner \d+[dh]\s*\d+[hm]$', d)]
     print(f'    claimed: {", ".join(out) or "nothing"}', flush=True)   # log only: the step line reports problems only (Nick 2026-11-14)
     return f'MANUAL red dots left: {left}' if left else 'no red dot left'
 
@@ -1673,14 +1745,13 @@ events.treasury = False   # main(): True when this run also has the treasury ste
 
 
 # --- Weekly missions, Sunday pass (Nick 2026-11-08): accounts/weekly.yaml top-down; the four rows no daily step makes were
-# mapped on Kong (ui-routine "Weekly Missions"). Draw x10 counts 10, Lucky Star bait only on Sunday, Statue last resort (Nick).
+# mapped on Kong (ui-routine "Weekly Missions"). Draw x10 counts 10, Lucky Star row left for Nick, Statue last resort (Nick).
 WEEKLY_KEY = {'sanctuary': 'Secret Sanctuary', 'poseidon': 'Poseidon', 'treasure_draw': 'Draw Treasure', 'gate': 'Gate of Darkness',
               'canyon': 'Canyon', 'tribe_trial': 'Tribe Trial', 'trials': 'Land of Trials', 'speed_patrol': 'Speed Patrol',
               'match_points': 'Match Points', 'hero_level': 'Leveled', 'match': 'Match Challenges', 'stage': r'Stage \d', 'tower': 'Tower',
               'gear': 'Enhanced Equipment', 'artifact_wish': 'Artifact Wishing', 'honor': 'Honor', 'statue_upgrade': 'Upgrade Statue',
               'lucky_stars': 'Lucky Star', 'adv_recruit': 'Advanced Recruitment', 'grocery_gems': 'Diamonds', 'statue_blessing': 'Blessing',
               'ascend': 'Ascended'}
-BAIT_TILES = [(198, 1120), (426, 1120), (654, 1120), (908, 1120), (198, 1340), (426, 1340), (654, 1340), (908, 1340)]   # Bait grid, tile 3 = Lucky Star
 
 
 def weekly_list():
@@ -1762,60 +1833,28 @@ def weekly_honor(need):
     return 'honor: ' + ', '.join(done)
 
 
-SHRIMP = 'SKIP Shrimp Bait in use: no fishing (Nick 2026-11-25)'
-
-
-def set_bait(target=None):
-    """On the fishing screen: Bait tab -> make `target` the bait in use (Swap) and verify. The grid reorders itself - the
-    bait in use jumps to tile 1 (Kong 2026-11-08: Lucky Star 1st, Shrimp 3rd) - so tiles are found by the description
-    title, never by position. Shrimp Bait in use -> SHRIMP, nothing swapped: every fishing step skips on it.
-    No target = only that check."""
-    title = lambda boxes=None: next((t.strip() for x, y, w, h, t in (boxes or ocr()) if 300 < x + w // 2 < 760 and 370 < y + h // 2 < 450), '')
-    def in_use():
-        boxes = ocr(); iu = find(boxes, r'In use')
-        if iu: tap_wait(*min(BAIT_TILES, key=lambda p: abs(p[0] - iu[0]) + abs(p[1] - iu[1]))); time.sleep(0.7); boxes = ocr()
-        return title(boxes)
-    b = find(ocr(), r'^Bait$', (880, 1380, 1080, 1540)); tap_wait(*(b or (986, 1459))); wait(r'^Swap$', 6); time.sleep(0.8)
-    now = in_use()
-    if re.search(r'shrimp', now, re.I): tap_wait(968, 240); return SHRIMP
-    if now == target or not target: tap_wait(968, 240); return f'bait {now} (in use)'
-    for p in BAIT_TILES:
-        tap_wait(*p); time.sleep(0.7)
-        if title() == target: break
-    else: tap_wait(968, 240); raise Stop(f'bait {target!r} not in the grid')
-    tap_wait(539, 1557); time.sleep(1.2)
-    if find(ocr(), r'^Swap$'): raise Stop('bait: Swap did not close the Bait popup')
-    tap_wait(*(b or (986, 1459))); wait(r'^Swap$', 6); time.sleep(0.8); got = in_use(); tap_wait(968, 240)   # verify
-    if got != target: raise Stop(f'bait: swapped but {got!r} is in use, not {target!r}')
-    return f'bait swapped to {target} (was {now or "?"})'
-
-
-def bait_default(cfg):
-    m = re.search(r'^\s+bait:\s*([^#\n]+)', cfg, re.M)           # fishing: bait: <name>  (optional)
-    return m.group(1).strip().strip('"') if m else 'Basic Bait'   # the game's default; Nick 2026-11-08: never Shrimp unless configured
-
-
 def weekly_plan_file(): return f'/tmp/miniheroes-state/{ACCOUNT}-{GAME_DAY}.weekly_plan'
 
 
-def ensure_bait(cfg):
-    """Fishing screen, every start: Lucky Star when Sunday's weekly review found the 50-stars row necessary for 180, else
-    the account's default bait (`fishing.bait`, default Basic Bait) - Nick 2026-11-08: stars only when we really have to, Shrimp only if configured."""
+# Nick 2026-11-29: no bait checks or swaps at all; the Lucky Star row needed -> no fishing, Nick does it by hand
+STARS = 'MANUAL Lucky Star row needed for 180: fishing left for Nick (no bait swap)'
+
+
+def stars_needed():
     plan = weekly_plan_file()
-    stars = GAME_DAY.weekday() == 6 and os.path.exists(plan) and open(plan).read().strip() == 'stars'
-    return set_bait('Lucky Star' if stars else bait_default(cfg))
+    return GAME_DAY.weekday() == 6 and os.path.exists(plan) and open(plan).read().strip() == 'stars'
 
 
 def weekly_review(cfg):
     """Sunday catch-up, FIRST step (Nick 2026-11-08): read the Weekly tab and decide whether the Lucky Star row is needed -
-    i.e. the other open doable rows cannot close the gap to 180 by themselves. The plan steers today's fishing bait."""
+    i.e. the other open doable rows cannot close the gap to 180 by themselves. Needed -> today's fishing steps skip (STARS)."""
     if GAME_DAY.weekday() != 6: return 'SKIP not Sunday'
     pts, rows = weekly_read(); tap_wait(972, 238)
     prog = lambda key: next(((d, t) for name, (d, t) in rows.items() if re.search(key, name)), None)
     open_rows = [mid for mid, do in weekly_list() if do and (p := prog(WEEKLY_KEY[mid])) and p[0] < p[1]]
     # once the dailies' weekly pass ran, the rows it left open stay open (no catch-up step does them): don't count them
     # (Boudior 2026-11-15: 170 + statue = "180" -> Lucky Star bait swapped back to Basic twice, week ended short)
-    log = os.path.join(HERE, '..', 'logs', ACCOUNT, f'{GAME_DAY}.log')
+    log = accounts.log(ACCOUNT, GAME_DAY)
     ran = os.path.exists(log) and re.search(r'OK weekly \(', open(log).read())
     others = [] if ran else [m for m in open_rows if m != 'lucky_stars']
     # Nick 2026-11-16: missions still needed for 180 vs the ones still doable -> stars only if they close the gap
@@ -1824,8 +1863,8 @@ def weekly_review(cfg):
     need = 'lucky_stars' in open_rows and len(others) < n_need <= len(others) + 1
     os.makedirs('/tmp/miniheroes-state', exist_ok=True); open(weekly_plan_file(), 'w').write('stars' if need else 'nostars')
     ls = prog(WEEKLY_KEY['lucky_stars'])
-    why = 'NEEDED -> stars bait today' if need else 'not needed -> default bait' if n_need <= len(others) or 'lucky_stars' not in open_rows \
-        else "can't close the gap -> default bait"
+    why = 'NEEDED -> fishing left for Nick' if need else 'not needed' if n_need <= len(others) or 'lucky_stars' not in open_rows \
+        else "can't close the gap"
     return (f'{pts} pts: {n_need} missions to 180; doable: {", ".join(others) or "none"}{" (dailies weekly pass ran: its leftovers not counted)" if ran else ""}; '
             f'Lucky Stars {"%d/%d " % ls if ls else ""}{why}')
 
@@ -1868,8 +1907,8 @@ assert mythic_red((255, 69, 49)) and not mythic_red((255, 187, 0)) and not mythi
 
 def weekly(cfg):
     """Sunday pass (Nick 2026-11-08): read the Weekly tab, then down accounts/weekly.yaml: Draw x10, Honor Upgrades, Artifact
-    Wishes; claim; still under 180 -> the deferred rows in list order (Statue Level Up, Lucky Star bait - only when we really
-    have to) and claim again. Rows the daily steps produce can't be pushed past their daily caps -> listed as short."""
+    Wishes; claim; still under 180 -> the deferred rows in list order (Statue Level Up; the Lucky Star row = MANUAL, left
+    for Nick) and claim again. Rows the daily steps produce can't be pushed past their daily caps -> listed as short."""
     if GAME_DAY.weekday() != 6: return 'SKIP not Sunday'
     pts, rows = weekly_read()                             # the Mission popup stays open: closed only to go and do a row
     prog = lambda key: next(((d, t) for name, (d, t) in rows.items() if re.search(key, name)), None)
@@ -1882,6 +1921,9 @@ def weekly(cfg):
             d, t = p
             if d >= t or not do: continue
             if mid in ('statue_upgrade', 'lucky_stars'): deferred.append((mid, t - d)); continue
+            if mid == 'speed_patrol' and t - d == 1:          # daily caps leave 14/15: one Speed Patrol at 100 gems (Nick 2026-11-29)
+                if not home(): raise Stop('lost the main screen in the weekly pass')
+                away = True; out.append('speed patrol: ' + script('patrol.py', ACCOUNT, '--weekly-100')); continue
             if mid not in ('treasure_draw', 'honor', 'artifact_wish'): short.append(f'{mid} {d}/{t}'); continue
             if not home(): raise Stop('lost the main screen in the weekly pass')
             away = True
@@ -1896,12 +1938,12 @@ def weekly(cfg):
         pts2, _ = weekly_read(rows_too=False); tap_wait(972, 238); out.append(f'{pts2} pts after claims')
         if pts2 < 180:
             for mid, need in deferred:                    # list order (Nick: Statue 17th, Lucky Stars 18th)
+                if mid != 'statue_upgrade': out.append(STARS); continue
                 if not home(): raise Stop('lost the main screen in the weekly pass')
-                if mid == 'statue_upgrade': out.append(weekly_statue(need))
-                else: tap_wait(624, 1780); wait(r'Order Info', 10); time.sleep(0.6); r = set_bait('Lucky Star'); out.append(r + ' (50 casts to go)' * (r != SHRIMP))
+                out.append(weekly_statue(need))
             if not home(): raise Stop('lost the main screen in the weekly pass')
             claims.append(str(daily_mission(cfg)))
-    tag = 'MANUAL ' if any(c.startswith('MANUAL') for c in claims) else ''
+    tag = 'MANUAL ' if STARS in out or any(c.startswith('MANUAL') for c in claims) else ''
     return tag + '; '.join(out) + (f'; short (daily caps): {", ".join(short)}' if short else '') + f'; claims: {" / ".join(claims)}'
 
 
@@ -1914,7 +1956,7 @@ def relic(cfg):
     return script('relic.py', ACCOUNT)
 
 
-CATCHUP = [('weekly_review', weekly_review),   # Sundays: the Weekly tab first - decides today's fishing bait (Nick 2026-11-08)
+CATCHUP = [('weekly_review', weekly_review),   # Sundays: the Weekly tab first - Lucky Star row needed -> fishing left for Nick
            ('fishing_auto', lambda c: fishing(c, orders=False)), ('arena', arena), ('storm', storm),   # fishing first: Auto runs during the rest (Nick, 2026-10-29)
            ('veins_forge', divine), ('patrol_claim', patrol_claim), ('arena2', arena),
            # Request every run, morning too: on cooldown the tap does nothing (Nick 2026-11-08, undoes the 11-07 morning skip)
@@ -1948,7 +1990,7 @@ ORDER = [('pet_arena', pet_arena), ('fishing', fishing), ('arena', arena), ('pat
          ('arena3', arena), ('recruit', recruit), ('hero', hero),
          ('tribe', seq((tribe, None), (canyon, 'canyon_clash'))), ('divine', divine),
          ('stage', stage), ('patrol_claim', patrol_claim), ('rune', rune),
-         ('grocery', grocery),
+         ('grocery', grocery), ('friends', friends),   # Friends Send All right after Grocery (Nick 2026-12-02)
          ('events', events), ('treasury', treasury), ('tribe_clash_packs', tribe_clash_packs), ('floating_realm_packs', floating_realm_packs), ('fishing_rewards', fishing_rewards), ('daily_mission', daily_mission),
          ('weekly', weekly),   # Sundays only: the weekly-missions pass (Nick 2026-11-08)
          ('play_pass2', play_pass2),   # after the missions: re-check Play Pass red dots (Nick 2026-11-03)
@@ -1958,7 +2000,7 @@ ORDER = [('pet_arena', pet_arena), ('fishing', fishing), ('arena', arena), ('pat
 KEY = {'pet_arena': 'pet_arena', 'storm': None, 'arena': 'arena', 'arena2': 'arena', 'fishing': 'fishing', 'patrol': 'patrol', 'patrol_claim': 'patrol',
        'shop': 'shop_freebies', 'play_pass': 'play_pass_claims', 'play_pass2': 'play_pass_claims', 'pet_check': 'pet_arena', 'pet_count': 'pet_arena', 'tower': 'tower_of_the_throne', 'sanctuary': 'secret_sanctuary',
        'gate': 'gate_of_darkness', 'beast': 'beast_realm', 'trials': 'land_of_trials', 'recruit': 'recruit', 'hero': 'hero_upgrade',
-       'tribe': 'tribe', 'divine': 'divine_weapon', 'stage': 'adventure_stage', 'grocery': None, 'arena3': 'arena',
+       'tribe': 'tribe', 'divine': 'divine_weapon', 'stage': 'adventure_stage', 'grocery': None, 'friends': None, 'arena3': 'arena',
        'daily_mission': None, 'fishing_rewards': 'fishing', 'fishing_auto': 'fishing', 'veins_forge': 'divine_weapon',
        'tribe_chat': 'tribe', 'common_recruit': 'recruit',
        'events': None, 'treasury': None, 'ruins': None, 'weekly': None, 'weekly_review': None, 'tribe_clash_packs': 'shop_freebies', 'floating_realm_packs': 'floating_realm_packs', 'canyon': 'canyon_clash', 'rune': 'rune_synthesis', 'grocery_buy': 'grocery_buy', 'relic': None}
@@ -2008,8 +2050,7 @@ def main(argv):
     try: fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError: print(f'{ACCOUNT}: another daily.py is already running on it; not starting'); return 2
     done = set(open(state).read().split()) if os.path.exists(state) else set()
-    log = os.path.join(HERE, '..', 'logs', ACCOUNT, f'{GAME_DAY}.log')   # permanent per-account log (git-ignored)
-    os.makedirs(os.path.dirname(log), exist_ok=True)
+    log = accounts.log(ACCOUNT, GAME_DAY)   # permanent per-account log (git-ignored)
     sys.stdout = Tee(sys.stdout, open(log, 'a'))
     print(f'=== {datetime.datetime.now():%F %H:%M:%S} daily.py {" ".join(sys.argv[1:])} (serial {D})')
     sys.stdout.flush()   # highlights show this account as running while the lock is held (Nick 2026-11-20)
@@ -2046,7 +2087,10 @@ def main(argv):
     skip = lambda n: n in ONCE and n in done and not force
     will = [n for n, _ in steps if (not only or n in only) and enabled(cfg, KEY[n]) and not skip(n)]   # the steps that run, in order
     events.treasury = 'events' in will and 'treasury' in will
-    failed = []
+    failed, pet_again = [], 3
+    # a game restart (stuck ad, crash - also inside a mission script) cancels Auto Deploy -> pet_arena again (Nick 2026-12-02)
+    game_pid = lambda: subprocess.run(['adb', '-s', D, 'shell', 'pidof', *PKGS], capture_output=True, text=True).stdout.strip()
+    pid, restarted, pet_day = game_pid(), False, GAME_DAY.weekday() <= 2 and enabled(cfg, KEY['pet_arena'])
     for name, fn in steps:
         if only and name not in only: continue
         if not enabled(cfg, KEY[name]): print(f'SKIP {name}: not in config', flush=True); continue
@@ -2060,6 +2104,21 @@ def main(argv):
         if r is False and name != 'relic': print(f'--- retrying {name}', flush=True); r = step(name, fn)
         if r is None: print('LEFT FOR HELPER:', ', '.join(left + failed + [name])); return 1
         if not r: failed.append(name)
+        # Pet Arena can't wait for the end (Nick 2026-11-30: every minute without Auto Deploy loses deployments) ->
+        # again after each of the next 3 steps that end on main, until OK
+        elif 'pet_arena' in failed and pet_again and not (NEXT and STAY.get(name) == NEXT):
+            pet_again -= 1; print(f'--- pet_arena again (failed earlier, {pet_again} more tries)', flush=True)
+            r = step('pet_arena', pet_arena)
+            if r is None: print('LEFT FOR HELPER:', ', '.join(left + failed)); return 1
+            if r: failed.remove('pet_arena')
+        p2 = game_pid()
+        if p2 and p2 != pid: pid, restarted = p2, True
+        if restarted and pet_day and not (NEXT and STAY.get(name) == NEXT):
+            restarted = False; print('--- game restarted -> pet_arena again (Auto Deploy is cancelled by a restart)', flush=True)
+            r = step('pet_arena', pet_arena)
+            if r is None: print('LEFT FOR HELPER:', ', '.join(left + failed + ['pet_arena'])); return 1
+            if not r and 'pet_arena' not in failed: failed.append('pet_arena'); pet_again = 3
+            pid = game_pid() or pid
     left += failed
     print('LEFT FOR HELPER:', ', '.join(left))
     return 0

@@ -12,8 +12,14 @@ MUMU = '/Applications/MuMuPlayer Pro.app/Contents/MacOS/mumu-cli'   # the one co
 
 
 def game_day():
-    """Game day as a date: resets 05:00 UTC - names logs/<account>/<day>.log. The one copy."""
+    """Game day as a date: resets 05:00 UTC - names logs/<day>/<account>.log. The one copy."""
     return (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=5)).date()
+
+
+def log(acct, day=None):
+    """logs/<game day>/<acct>.log (dir made) - organized like checklists/ (Nick 2026-11-29). The one copy."""
+    d = os.path.join(os.path.dirname(A), 'logs', str(day or game_day())); os.makedirs(d, exist_ok=True)
+    return os.path.join(d, f'{acct}.log')
 
 
 def field(acct, key):
