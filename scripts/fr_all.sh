@@ -46,7 +46,7 @@ while IFS='|' read -r i a name _; do
    if [ "$a" = kong ]; then
      cd "$W/kong"
      . "$HERE/kong_ii.sh"; with_kong_ii run kong_ii
-   fi) &
+   fi) </dev/null &   # stdin = the account list: a run's adb ate it -> Kratos + Boudior never started (2026-12-03)
 done <<<"$pairs"
 wait
 [ "$ev" = tc ] && rm -f "$T"
