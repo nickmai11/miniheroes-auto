@@ -4,6 +4,8 @@ Pre-flight (dailies skill): rows whose Test isn't `passive:` → test on ONE acc
 
 | Added | Change | Test (where) | Pass = |
 | --- | --- | --- | --- |
+| 12-04 | `daily.py`: an account's `catchup_steps` run in their written order (Aminor, Gambler: ruins → veins_forge → relic, Nick 12-04); was the `CATCHUP` order. Offline: order check | passive: next catch-up | Aminor/Gambler log: `ruins` line before `veins_forge`, `relic` last |
+| 12-04 | `ruins.py`: Mysterious Cave matched on `Mysterious C` (OCR read `Mysterious Covc` → `not a ruin floor`, Aminor 12-04) | passive: next ruins run that enters a cave | `Mysterious Cave: … tiles tapped` line, no `not a ruin floor … Mysterious` |
 | 12-04 | `events` → `aq_grocery()`: Autumn Quest grocery piece < 6/6 → Daily Specials items ≤ 90 diamonds bought one at a time (paid path, walked by hand 12-04 on 7 buys; live `events` on Knight II read 2/6, 0 tiles ≤ 90 → `x0 of 4`, no leftover) | next dailies: **watch the first account with a tile ≤ 90** (`aq grocery: bought … for N diamonds (tile now 'Sold Out')`) | price ≤ 90 = the popup price, tile Sold Out, piece count +1 per buy, stops at 6/6 |
 | 12-04 | `autumn_quest()`: Puzzle sub-tab dot still up at the end → the board once more (a stage gift lit after its last look: Cmajor + Kong 12-04, claimed by hand) | passive: next dailies / catch-up during Autumn Quest (ends ~12-09) | no `autumn_quest puzzle dot left`; `autumn quest gift` in the claimed line |
 | 12-04 | `events`: the Floating Realm banner dot is never a leftover (Nick: Guess / Enter = fr tasks; pack = `floating_realm_packs`) | passive: next catch-up between fr rounds | no `banner Floating Realm` in an `events` line |

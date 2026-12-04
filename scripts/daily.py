@@ -2151,6 +2151,7 @@ def main(argv):
         return ok
 
     steps = CATCHUP if catch_up else ORDER
+    if pinned: steps = sorted((s for s in steps if s[0] in only), key=lambda s: only.index(s[0]))   # catchup_steps run in their written order (Nick 2026-12-04: ruins => veins => relic)
     skip = lambda n: n in ONCE and n in done and not force
     will = [n for n, _ in steps if (not only or n in only) and enabled(cfg, KEY[n]) and not skip(n)]   # the steps that run, in order
     events.treasury = 'events' in will and 'treasury' in will

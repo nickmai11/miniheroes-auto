@@ -213,7 +213,7 @@ def collect_cave():
     for sweep in (1, 2):                                            # a 2nd sweep only when a reward toast ate a tap
         for x, y in CAVE: tap_wait(x, y)
         time.sleep(1.2); im = grab()
-        if not find(ocr(im), r'Mysterious Cave'): return log('    Mysterious Cave: not in the cave any more, no portal tap')
+        if not find(ocr(im), r'Mysterious C'): return log('    Mysterious Cave: not in the cave any more, no portal tap')
         if not cave_left(im): break
     tap_wait(*CAVE_PORTAL); time.sleep(1.5)
     log(f'    Mysterious Cave: {len(CAVE)} tiles tapped x{sweep}, {cave_left(im)} pink left, back through the portal')
@@ -228,7 +228,7 @@ def explore():
             tap_wait(*find(b, r'^Exit$')); wait(r'Rewards Overview', 8); tap_wait(540, 1880)
             wait(r'Ruin List', 10); log(f'  floor {floor}: Ultimate Chest, exploration ended'); return 'done'
         if find(b, BUY): tap_wait(938, 636); return 'stamina'   # the 200-diamond offer: X, never Confirm
-        if find(b, r'Mysterious Cave'):                           # a side room a tile led into: collect its crystal loot, then the portal back (Nick 2026-11-27)
+        if find(b, r'Mysterious C'):                           # a side room a tile led into: collect its crystal loot, then the portal back (Nick 2026-11-27); 'C' only: OCR read 'Mysterious Covc' (Aminor 12-04)
             caves += 1
             if caves > 3: raise Stop('Mysterious Cave: 3 tries, still in it')   # looped 26 min (Kratos 11-27), 21 min (Knight I 12-02)
             collect_cave(); continue
