@@ -2042,6 +2042,10 @@ def main(argv):
     elif catch_up: left = list(CATCHUP_MANUAL)
     else: left = []
     force = '--force' in argv; only = [a for a in only if a != '--force']
+    # `catchup_steps: [...]` in the account file = its catch-up runs only those steps (Aminor, Gambler: ruins, Divine Weapon,
+    # relics - Nick 2026-12-04); steps named on the command line win
+    pinned = bool(catch_up and not only and (m := re.search(r'^\s*catchup_steps:\s*\[(.*?)\]', cfg, re.M)))
+    if pinned: only = [x.strip() for x in m[1].split(',') if x.strip()]
     if bad := [a for a in only if a not in dict(CATCHUP if catch_up else ORDER)]:   # 'canyon' in the dailies list was dropped without a line (2026-11-16)
         print(f'FAIL start: unknown step {" ".join(bad)} (not in the {"catch-up" if catch_up else "dailies"} list)'); return 1
     state = f'/tmp/miniheroes-state/{ACCOUNT}-{GAME_DAY}.done'
@@ -2090,7 +2094,8 @@ def main(argv):
     failed, pet_again = [], 3
     # a game restart (stuck ad, crash - also inside a mission script) cancels Auto Deploy -> pet_arena again (Nick 2026-12-02)
     game_pid = lambda: subprocess.run(['adb', '-s', D, 'shell', 'pidof', *PKGS], capture_output=True, text=True).stdout.strip()
-    pid, restarted, pet_day = game_pid(), False, GAME_DAY.weekday() <= 2 and enabled(cfg, KEY['pet_arena'])
+    pid, restarted, pet_day = game_pid(), False, GAME_DAY.weekday() <= 2 and enabled(cfg, KEY['pet_arena']) \
+        and not (pinned and 'pet_arena' not in only)   # an account's catchup_steps without pet_arena: no restart re-deploy
     for name, fn in steps:
         if only and name not in only: continue
         if not enabled(cfg, KEY[name]): print(f'SKIP {name}: not in config', flush=True); continue

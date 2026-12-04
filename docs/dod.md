@@ -71,7 +71,7 @@ Same as the dailies step with the same name, except:
   "Cumulative pet deployments completed" is **+40 since yesterday** (all 40 free attempts used), and no yellow Claim
   left there (claimed while reading). Short → Auto Deploy restarted, re-checked in the next catch-up.
 
-## Relics (on request, `scripts/relic_all.sh`)
+## Relics (catch-up `relic` step)
 
 - **Top-up** (Nick, 2026-11-04; after the free shovels hit 0, once per game day): a `top-up: benefit: …` line (red dot →
   `claimed`; else `no red dot`) and a shovel-buy line per
@@ -79,6 +79,6 @@ Same as the dailies step with the same name, except:
 on screen not in […]` for any other price (never a Confirm on it). Not done: a Tip popup left open, or a buy at a price
   that isn't in the account's `relic_shovel_buys`.
 - **Done** = the account's line says `exit 0 (done: N digs, shovels 0/<cap> left, …)`, no `dynamite`/`drill` line
-  (boosters are never used — Nick 2026-11-14), and the game is back on the main screen. `exit 1` → `out.txt` + `v_relic.png` in `/tmp/miniheroes-relic/<account>/`: on some other screen → it taps back
+  (boosters are never used — Nick 2026-11-14), and the game is back on the main screen. `FAIL relic` → the account's log + `v_relic.png` in `/tmp/miniheroes-catchup/<account>/`: on some other screen → it taps back
   itself, else go home and re-run that account at once; otherwise a helper finishes that account by hand;
   `UNKNOWN cells` → teach the sprite (`relic.py --learn`), re-run. Not done: `refused` / `no effect` lines.

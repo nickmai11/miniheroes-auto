@@ -9,7 +9,7 @@ game accounts. Each account lives in its own **MuMuPlayer** Android instance on 
    A coordinator that delegates to helpers needs just the skill file — helpers read their own sections.
 2. Read the account file(s) in `accounts/` for the account(s) you were asked to run ("group 1/2" → `accounts/groups.yaml`).
    No accounts named, or "all" → `scripts/accounts.py <task>` (per-task lists in `accounts/tasks.yaml`: dailies, catchup,
-   arena, poseidon, realm, relic, tc_guess, fr_guess, survey, boot, artifact_roll, gear, climb_stage, treasury, rune_salvage, code, hero_faces — Nick, 2026-11-06).
+   arena, poseidon, realm, tc_guess, fr_guess, survey, boot, artifact_roll, gear, climb_stage, treasury, rune_salvage, code, hero_faces — Nick, 2026-11-06).
 3. Skim `docs/setup.md` if something about the emulator/proxy looks off.
 
 ## Computer-use access
@@ -99,7 +99,7 @@ If computer-use tools aren't available, use ADB instead (Nick approved, 2026-10-
   it's "pausing/waiting" (red flag) or a notification is overdue.
 - **Fast feedback:** long commands (boot, batches) run in the background; read their output after ~30 s and act on a
   straggler instead of waiting for its timeout. **Start no account's task until every account is booted** (the whole
-  `boot.sh` run done — Nick, 2026-11-21: runners started on ready accounts kept the CPU busy and slowed the boot). One Monitor per batch (`daily.py` run dir, `relic_all.sh`, `fr_all.sh`,
+  `boot.sh` run done — Nick, 2026-11-21: runners started on ready accounts kept the CPU busy and slowed the boot). One Monitor per batch (`daily.py` run dir, `fr_all.sh`,
   `catchup_all.sh`) for `FAIL` / `Traceback` / `exit 1` — act the moment one shows (home + re-run that account).
 - **One visit per section** (Nick, 2026-11-26, every script and step): nothing is closed and reopened for nothing — two
   things on the same screen are done in one visit, and a step that follows another on the same section goes on from
@@ -127,7 +127,7 @@ as it happens — not reconstructed at the end:
 - **Done indicator** (Nick, 2026-11-20, every task): an account that finished the task Nick named with nothing left
   (no FAIL / MANUAL / problem skip, helpers + extra passes + relics included) → **at once, that account alone** (not when
   the whole batch ends) `scripts/done.sh <serial>` = its instance goes to the Android home screen + one Glass sound.
-  Leftovers → the game stays up. Kong's instance only after Kong II. Whoever finishes the account runs it (coordinator; `catchup_all.sh` / `relic_all.sh` / `code_all.py`
+  Leftovers → the game stays up. Kong's instance only after Kong II. Whoever finishes the account runs it (coordinator; `catchup_all.sh` / `code_all.py`
   themselves); never a mission script.
 - **Quiet during runs:** no progress chatter ("X done, waiting"); speak only for a real problem or a choice, then the
   final report.

@@ -1,6 +1,6 @@
 ---
 name: miniheroes-relic
-description: Run Mini Heroes: Magic Throne Relics (Archaeology dig board, e.g. Blaze Peaks / Shadowlands) - spend all shovels digging for relic chests, multi-square chests and shards with minimum shovel waste, on Nick's MuMuPlayer accounts via ADB (scripts/relic_all.sh / relic.py).
+description: Run Mini Heroes: Magic Throne Relics (Archaeology dig board, e.g. Blaze Peaks / Shadowlands) - spend all shovels digging for relic chests, multi-square chests and shards with minimum shovel waste, on Nick's MuMuPlayer accounts via ADB (scripts/relic.py - the catch-up's `relic` step).
 ---
 
 # Mini Heroes Relics
@@ -9,17 +9,14 @@ Use when Nick asks for "relics" or "dig" (not "mining" — that's Excelsior Vein
 
 ## Run it — script, no helper (Nick 2026-11-03: "a script that reliably does the work")
 
-1. Instances at the main screen (`scripts/boot.sh <mumu index>...`), then **`scripts/relic_all.sh [account ...]`** — runs
-   (each account: the free shovels, then — only when the counter hits 0, once per game day — Benefit red dot → Claim
-   and the configured shovel buys, then those shovels)
-   `relic.py` on every `scripts/accounts.py relic` account (`accounts/tasks.yaml`) in parallel (~4 s per dig, 150 shovels ≈ 10 min). One line per
-   account: `<account> exit 0 (done: N digs, shovels 0/150 left, items: …)`; output + screenshots in
-   `/tmp/miniheroes-relic/<account>/`, every dig also in `logs/<game day>/<account>.log`.
-   One account: `D=<serial> scripts/relic.py <account> [--dry] [--max-digs N]` — from the main screen, the Lost
-   Continent map or the board; `--dry` only prints the board and the next dig.
-   Run it in the background with one Monitor on its output for `exit 1` lines and act **the moment one appears** — never
-   wait for the whole batch (2026-11-04: 3 accounts failed in the first 15 s, handled 8 min later; Nick: too slow).
-2. **`exit 1` = it stopped** (unexpected screen, 3 refused digs, nothing diggable): read `out.txt` + `v_relic.png` there.
+1. Relics run as the catch-up's last step (`relic`, every catch-up account — Nick 2026-12-04: no separate relics run,
+   `relic_all.sh` deleted): `relic.py <account>` does the free shovels, then — only when the counter hits 0, once per game
+   day — Benefit red dot → Claim and the configured shovel buys, then those shovels (~4 s per dig, 150 shovels ≈ 10 min).
+   Its line: `OK relic (…): done: N digs, shovels 0/150 left, items: …`; screenshots in the account's run dir
+   (`/tmp/miniheroes-catchup/<account>/`), every dig also in `logs/<game day>/<account>.log`.
+   By hand (one account, at the main screen): `D=<serial> scripts/relic.py <account> [--dry] [--max-digs N]` — from the
+   main screen, the Lost Continent map or the board; `--dry` only prints the board and the next dig.
+2. **`FAIL relic` (relic.py exit 1) = it stopped** (unexpected screen, 3 refused digs, nothing diggable): read the account's log + `v_relic.png` in its run dir.
    `could not reach the dig board` with the account on some other screen (Tribe after catch-up) → the script now taps
    back itself; if it still stops, go home (back arrow `(80,1820)`) and re-run that account at once. Anything else: a
    helper finishes **that account only** by hand with the board rules below. Never re-run the script blindly on it.

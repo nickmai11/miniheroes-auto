@@ -5,7 +5,7 @@ description: Mini Heroes: Magic Throne catch-up run - Arena (incl. Ranking Rewar
 
 # Mini Heroes catch-up
 
-Use when Nick asks for "catch up" / "top-up" on Mini Heroes. Default: `scripts/accounts.py catchup` (`accounts/tasks.yaml`), unless Nick names accounts.
+Use when Nick asks for "catch up" / "top-up" on Mini Heroes. Default: `scripts/accounts.py catchup` (`accounts/tasks.yaml`), unless Nick names accounts. An account file's `catchup_steps: [...]` = its catch-up runs only those steps (Aminor, Gambler: `ruins`, `veins_forge`, `relic` — Nick 2026-12-04); steps named on the command line win.
 
 1. In `~/projects/chidojiro/miniheroes-auto`, read the account files (not `docs/ui-routine.md` — helpers read their sections).
 2. `scripts/boot.sh <mumu index>...` — boots, **restarts** the game, clears event popups (must print "ready (stable …)").
@@ -78,8 +78,8 @@ Use when Nick asks for "catch up" / "top-up" on Mini Heroes. Default: `scripts/a
        `fishing_rewards` if that account's earlier line said `AUTO STOPPED, bread N` (no bread = no new orders; Nick
        2026-10-29: the order claim ran 3-4x per account). Never re-run a step just to read something off the screen.
    16. `relic` — Relics, the runner's last step, on every catch-up account incl. Kong II (Nick 2026-11-10 / 2026-11-16:
-       "relic is part of catchup"; never filter by the relic list; a runner step since 2026-11-20, was `relic_all.sh`
-       after the run): `relic.py <account>`. **No auto-retry:** its FAIL = relic.py stopped mid-board → handle per the
+       "relic is part of catchup"; a runner step since 2026-11-20; the catch-up is the only relic run — `relic_all.sh`
+       deleted, Nick 2026-12-04): `relic.py <account>`. **No auto-retry:** its FAIL = relic.py stopped mid-board → handle per the
        miniheroes-relic skill step 2 (never re-run it blindly); its `done:` line (digs, items, shovels left) goes in the report.
        `relic_skip_until: <date>` in an account file = `SKIP relic off until …` before that game day (no account has one now — Kong's removed, Nick 2026-11-25).
 4. Workers don't edit the repo; afterwards add new findings to the docs and commit.

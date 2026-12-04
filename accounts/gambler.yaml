@@ -4,6 +4,7 @@ account:
   game_id: null # copied from Aminor 2026-11-06: fill in
   server: null # Settings > Server, "Current" row: fill in
   enabled: true
+  catchup_steps: [ruins, veins_forge, relic] # catch-up does only these (Nick 2026-12-04); not in the dailies
   storm_max_rank: null
 
 missions:
