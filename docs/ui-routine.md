@@ -836,6 +836,12 @@ Merchant Dora `900` (red dot up-right of each).
   y≈`1460`; a tap shows the content — row 1: 3 items ×15 / ×10 / ×8); all 16 = 4 rewards incl. 1000 gems. Diamonds can
   finish a task only on the last day (not top-up / diamond-spending tasks) → never.
 - **Tasks are never done for the event** (Nick, 2026-12-02): they fill up from the dailies only; no step is run to push one.
+  **Exception — the Grocery piece** (row 3 col 1, "Spend Diamonds to buy items from the Grocery 6 times"; Nick,
+  2026-12-04): every `events` run reads its `(n/6)` (tap the tile → Task popup) and, while short, buys Grocery **Daily
+  Specials** items priced **≤ 90 diamonds** (any item), one at a time, just enough to reach 6 (`aq_grocery()`: tile
+  price = popup price, Purchase, tile must turn Sold Out). Nothing at ≤ 90 = wait for the next day's tiles. **Not a
+  leftover / not in the highlights** — reported only on the event's **last day** (Remaining Time < 24 h) if the piece
+  can't be finished. Walked on Knight II 12-04 (Entry Ticket 75 → 1/6 → 2/6).
 
   | Row | Col 1                                | Col 2                      | Col 3                        | Col 4                                  |
   | --- | ------------------------------------ | -------------------------- | ---------------------------- | -------------------------------------- |
@@ -847,8 +853,10 @@ Merchant Dora `900` (red dot up-right of each).
 - **Collect** (Nick, 2026-12-02; runner step `events` → `autumn_quest()`): the puzzle rewards, the
   Mystery Chest's free gift and Merchant Dora's free item. A finished piece = yellow tile with a red dot on its top-right corner → tap → Task popup `(n/N)` with a
   yellow **Claim Reward** where GO was `(540,1254)` → Congratulations (100 gems) → close on its "Tap anywhere to close"
-  line; the piece then flips over (walked on Boudior, piece 4-1). **Stage gift claim not seen yet**: the runner taps a
-  gift box only with a red dot and acts only on a reward popup / Claim Reward, else MANUAL. Never GO.
+  line; the piece then flips over (walked on Boudior, piece 4-1). **Stage gift** (walked on Cmajor + Kong 2026-12-04, column 2): a
+  complete row/column lights its gift box with a red dot, sometimes only seconds after the last piece's claim → one tap
+  on the box = Congratulations at once (no Claim button) → close; the runner looks at the board again when the Puzzle
+  sub-tab still has a dot at the end. Never GO.
 - **Sticky dots:** the Mystery Chest sub-tab dot stayed on Boudior after its gift (12-02 noon) but was gone on Bishop I
   that evening, where **Exchange Rewards** carried one (a row affordable; never exchanged), so the Autumn Quest hub tab and main-screen banner keep
   a dot → not leftovers; the runner judges the tab by the Puzzle sub-tab dot (seen with another sub-tab selected) and

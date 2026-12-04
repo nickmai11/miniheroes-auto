@@ -1346,19 +1346,28 @@ def autumn_quest(left):
     'Free' -> popup green Free. Mystery Chest: the gift icon top left with a dot = free,
     one tap -> reward popup. Never GO (= do the quest), a gem / $ price (its Day packs), Exchange."""
     got, XS, YS = [], (180, 374, 566, 760), (690, 884, 1076, 1270)
-    tap_wait(166, 340); wait(r'Complete 4 pieces', 6)
     spots = [(x, y, 'piece') for y in YS for x in XS] + [(970, y, 'gift') for y in YS] + [(x, 1460, 'gift') for x in XS]
-    for _ in range(26):                                  # 16 pieces + 8 gifts; a claimed piece can light a gift
-        time.sleep(1.5); im = grab()                     # the claimed piece flips over
-        hot = next(((x, y, k) for x, y, k in spots if red_dot(*((x + 50, y - 110, x + 105, y - 55) if k == 'piece'
-                                                               else (x + 25, y - 90, x + 85, y - 40)), im)), None)
-        if not hot: break
-        x, y, kind = hot; tap_wait(x, y); time.sleep(0.8); b = ocr()
-        c = find(b, r'^Claim Reward$', (300, 1190, 780, 1320))
-        if c: tap_wait(*c)
-        elif not find(b, r'Tap anywhere|Congratulations'):   # GO popup / gift tooltip: nothing to claim here
-            tap_wait(540, 1700); left.append(f'autumn_quest {kind} at {x},{y}: dot but no Claim Reward'); break
-        close_reward(); got.append(kind)
+    def board():
+        tap_wait(166, 340); wait(r'Complete 4 pieces', 6)
+        for _ in range(26):                              # 16 pieces + 8 gifts; a claimed piece can light a gift
+            time.sleep(1.5); im = grab()                 # the claimed piece flips over
+            hot = next(((x, y, k) for x, y, k in spots if red_dot(*((x + 50, y - 110, x + 105, y - 55) if k == 'piece'
+                                                                   else (x + 25, y - 90, x + 85, y - 40)), im)), None)
+            if not hot: return
+            x, y, kind = hot; tap_wait(x, y); time.sleep(0.8); b = ocr()
+            c = find(b, r'^Claim Reward$', (300, 1190, 780, 1320))
+            if c: tap_wait(*c)                           # a piece; a stage gift opens Congratulations at once (walked 12-04)
+            elif not find(b, r'Tap anywhere|Congratulations'):   # GO popup / gift tooltip: nothing to claim here
+                tap_wait(540, 1700); left.append(f'autumn_quest {kind} at {x},{y}: dot but no Claim Reward'); return
+            close_reward(); got.append(kind)
+    board()
+    # Grocery piece ("Spend Diamonds to buy items from the Grocery 6 times", row 3 col 1): the buys still needed + whether
+    # it's the event's last day -> events() buys after the hub (Nick 2026-12-04, aq_grocery())
+    rt = re.search(r'Remaining Time\W*(\d+):', joined(ocr()))
+    tap_wait(180, 1076); time.sleep(0.8)
+    m = re.search(r'Grocery.{0,40}?\((\d+)\s*/\s*(\d+)\)', joined(ocr()))
+    tap_wait(540, 1700)                                  # close the Task popup (tap outside it)
+    if m and int(m[1]) < int(m[2]): autumn_quest.grocery = (int(m[2]) - int(m[1]), bool(rt) and int(rt[1]) < 24)
     tap_wait(414, 340); wait(r'Purchase all packs', 6); time.sleep(0.8)
     if red_dot(120, 450, 170, 500):                      # the free daily gift (Nick 2026-12-02: part of the event freebies)
         tap_wait(90, 510); close_reward(); time.sleep(1); got.append('mystery gift')
@@ -1369,8 +1378,42 @@ def autumn_quest(left):
         tap_text(r'^Free$', tile); c = find(wait(r'^Free$', 5, (300, 1140, 780, 1270)), r'^Free$', (300, 1140, 780, 1270))
         tap_wait(*c); close_reward(); got.append('dora free')
         if find(ocr(), r'^Free$', tile): left.append('autumn_quest dora Free still up')
-    if red_dot(201, 180, 266, 250): left.append('autumn_quest puzzle dot left')   # Puzzle's sub-tab dot shows now (another sub-tab selected)
+    # Puzzle's sub-tab dot (seen now, another sub-tab selected): a stage gift lit after the board's last look (4 pieces of
+    # column 2 claimed, its gift's dot came later: Cmajor + Kong 12-04, claimed by hand = 1 tap) -> the board once more
+    if red_dot(201, 180, 266, 250): board(); tap_wait(900, 340); time.sleep(0.8)   # off Puzzle again: a selected sub-tab hides its dot
+    if red_dot(201, 180, 266, 250): left.append('autumn_quest puzzle dot left')
     return [f'autumn quest {g}' for g in got]
+
+
+autumn_quest.grocery = None   # (buys still needed, last day) - set by autumn_quest(), used + cleared by events()
+AQ_GROCERY_MAX = 90           # Nick 2026-12-04: any Daily Specials item at <= 90 diamonds counts for the piece
+
+
+def aq_grocery(need):
+    """Autumn Quest grocery piece (Nick 2026-12-04): buy Daily Specials items priced <= AQ_GROCERY_MAX diamonds, one at a
+    time, until `need` buys are done or none is left. Each buy: the tile's price read, the popup's price = that price,
+    Purchase, then the tile must read Sold Out (no state change = stop). Walked on Knight II 12-04 (Entry Ticket 75).
+    Reopens the Grocery after the grocery step (reason: this piece is only known in the event hub, which runs later).
+    Returns the number bought."""
+    tap_wait(994, 1625); tap_wait(900, 1230); b = wait(r'Daily Specials', 10)
+    at = lambda b, x, y: ' '.join(t for bx, by, bw, bh, t in b if abs(bx + bw // 2 - x) < 110 and abs(by + bh // 2 - y) < 40).strip()
+    n = 0
+    while n < need:
+        tile = next(((x, y, int(at(b, x, y))) for y in (1249, 1605) for x in (163, 413, 663, 913)
+                     if re.fullmatch(r'\d+', at(b, x, y)) and int(at(b, x, y)) <= AQ_GROCERY_MAX), None)
+        if not tile: break
+        x, y, price = tile; tap_wait(x, y); p = wait(r'^Purchase$', 6)
+        pop = [t for bx, by, bw, bh, t in p if 450 < bx + bw // 2 < 680 and 1060 < by + bh // 2 < 1140]
+        name = [t for bx, by, bw, bh, t in p if 330 < bx < 600 and 720 < by < 800]
+        if pop != [str(price)]:
+            tap_wait(540, 1850); print(f'    aq grocery: popup price {pop} != tile {price}; not bought', flush=True); break
+        tap_text(r'^Purchase$', (300, 1130, 780, 1280), p); wait(r'Tap anywhere|Congratulations', 8)
+        tap_wait(540, 1850); b = wait(r'Daily Specials', 8)
+        print(f'    aq grocery: bought {name} for {price} diamonds (tile now {at(b, x, y)!r})', flush=True)
+        if not re.search(r'Sold', at(b, x, y)): raise Stop(f'aq grocery: tile ({x},{y}) not Sold Out after a buy - stop')
+        n += 1
+    tap_wait(966, 222)
+    return n
 
 
 def limited_recruitment():
@@ -1650,6 +1693,7 @@ def events(cfg):
     Benefits, Match Event milestones, 7777 daily Claim, Golden Woods Exploration Quest claims. Other tabs with a dot -> MANUAL. Never Again / Open All / draws / Tribe Clash (its dot never clears)."""
     tap_wait(896, 340); wait(r'Match|Weekly', 10, (0, 1760, 1080, 1920))
     out, left = [], []
+    autumn_quest.grocery = None
     time.sleep(1.5); tabs = hub_tabs()
     # The SELECTED tab hides its own red dot and the hub opens on the last-used tab, so that tab was always skipped
     # (Knight II's Match Event, 2026-11-01). Read with 2 different tabs selected; every tab shows its dot in one of them.
@@ -1668,7 +1712,8 @@ def events(cfg):
     for tab, x in tabs.items():
         # 7777: always look - its dot read False on Aminor/Knight I/Cmajor with the daily Claim still up (Nick 2026-11-02)
         # 6-floor: a visit clears its dot with Ruin stages unfought (Pawn II 2026-11-20) -> always look too
-        if not dots[tab] and tab not in ('7777', 'six_floor'): continue
+        # Autumn Quest: always look too - its grocery piece needs a check every day, dot or not (Nick 2026-12-04)
+        if not dots[tab] and tab not in ('7777', 'six_floor', 'autumn_quest'): continue
         try:
             tap_wait(x, 1840); time.sleep(1.2)
             if tab == 'match_event':
@@ -1737,6 +1782,11 @@ def events(cfg):
     # 7777's tab dot is sticky like its banner's once the 15 daily Claims are ticked (only "Again" left; Cmajor 2026-11-30)
     left += [t for t, d in final.items() if d and t not in ('golden_woods', 'six_floor', '7777', 'autumn_quest') and t not in left]
     if not home(): raise Stop('lost the main screen after the event hub')
+    if autumn_quest.grocery:                             # Autumn Quest grocery piece not done (Nick 2026-12-04)
+        need, last = autumn_quest.grocery; got = aq_grocery(need); out.append(f'aq grocery buys x{got} of {need} needed')
+        if not home(): raise Stop('lost the main screen after the Autumn Quest grocery buys')
+        # not a leftover (no highlight) - only on the event's last day, when the piece can't be finished (Nick 2026-12-04)
+        if last and got < need: left.append(f'autumn_quest grocery piece {need - got} buys short (last day, nothing <= {AQ_GROCERY_MAX} diamonds)')
     dots = banner_dots()
     if dots: time.sleep(4); dots = banner_dots()   # Weekly Event's dot lags its hub claim (bishop1/pawn1 2026-11-12) -> re-read; Storm is never run again here (Nick 2026-12-02)
     # 7777's banner dot is sticky once its daily Claims are ticked (only "Again" left), and the hub step above always
