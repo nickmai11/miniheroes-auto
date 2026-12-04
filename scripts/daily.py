@@ -443,6 +443,8 @@ def pet_manual(need):
         tap_wait(b[0] + b[2] // 2, b[1] + b[3] // 2 - 122); time.sleep(0.5)
         tap_text(r'^Deploy$', (300, 1700, 780, 1900)); time.sleep(1.5)
         after = mine(joined(ocr()))
+        # no change: that free pet already went out this round (ticked; Kratos 12-01, Gambler 12-02 FAIL x2) -> next round
+        if after == before: print(f'    pet: free pet already deployed this round ({after}/4) - wait for the next round', flush=True); break
         if after != before + 1: raise Stop(f'manual deploy: this round {before} -> {after} of 4')
         n += 1; print(f'    pet: deployed by hand (free attempt) x1, this round {after}/4', flush=True)   # checklist counts these
     pet_back()
@@ -466,7 +468,7 @@ def play_pass2(cfg):
     return play_pass(cfg) if red_dot(135, 420, 180, 465) else 'no red dot'
 
 
-def play_pass(cfg):
+def play_pass(cfg, again=True):
     tap_wait(100, 500); wait(r'Play Pass', 10)
     got = []
     for name, x in (('weekly', 648), ('monthly', 818), ('lifetime', 988)):
@@ -496,6 +498,11 @@ def play_pass(cfg):
                 g0 = gems(boxes); tap_wait(*c); time.sleep(1); tap_wait(300, 200)
                 if gems(ocr()) < g0: raise Stop(f'monthly continue: gems dropped {g0} -> {gems(ocr())}')
                 got.append('monthly card row')
+    # reopen (reason): the Monthly Card list opens with the last claimed row on top, the row under it sits half under the
+    # tab bar and its Claim isn't read -> with 2 rows reached in a day one stayed (Pawn I/II 12-03); a reopen scrolls it up
+    if again and 'monthly row' in got:
+        if not home(): raise Stop('lost the main screen before the Play Pass reopen')
+        got.append(f'reopen: {play_pass(cfg, again=False)}')
     return f'claimed {got or "nothing"}'
 
 
@@ -758,7 +765,8 @@ def _gate(cfg):
         if n2 != n - 1: raise Stop(f'gate chances {n} -> {n2} after a run')
         n = n2; out.append('run')
     if n >= 1:
-        tap_text(r'Sweep', (850, 1000, 1060, 1110), boxes); boxes = wait(r'^Confirm$', 6)
+        # wait for Sweep: after a run it draws after the counter (no button 'Sweep' x~20 a day, 11-24..12-03; retry passed)
+        tap_text(r'Sweep', (850, 1000, 1060, 1110), wait(r'Sweep', 8, (850, 1000, 1060, 1110))); boxes = wait(r'^Confirm$', 6)
         tap_text(r'^Confirm$', (560, 1300, 960, 1460), boxes); time.sleep(2); tap_wait(540, 120)
         n2 = left(wait(r'Chances left today', 10))
         for _ in range(8):                              # counter redraws late (Cmajor 2026-11-05: read 1, screenshot showed 0)
@@ -1736,7 +1744,9 @@ def events(cfg):
     # 'Forever' timer (pawn2 2026-11-18)
     # Storm's dot (tickets back since its step) is not a leftover either, nor the card it rotates with: Dragon Temple
     # (unmapped PvP ladder, dot stays while its tickets last), 'Unlocks in', a bare 'banner 18h23m' / '3d 17h' timer (Nick 2026-11-29)
-    left += [d for d in dots if not re.search(r'7777|Draws|Forever|Storm|Dragon Temple|Unlocks in|^banner \d+[dh]\s*\d+[hm]$', d)]
+    # Floating Realm's dot isn't events' either (Nick 2026-12-04): Guess / Enter = the fr guess / fr tasks, the free pack =
+    # the floating_realm_packs step (runs before events, reports its own result)
+    left += [d for d in dots if not re.search(r'7777|Draws|Forever|Storm|Dragon Temple|Floating Realm|Unlocks in|^banner \d+[dh]\s*\d+[hm]$', d)]
     print(f'    claimed: {", ".join(out) or "nothing"}', flush=True)   # log only: the step line reports problems only (Nick 2026-11-14)
     return f'MANUAL red dots left: {left}' if left else 'no red dot left'
 
@@ -1991,7 +2001,9 @@ ORDER = [('pet_arena', pet_arena), ('fishing', fishing), ('arena', arena), ('pat
          ('tribe', seq((tribe, None), (canyon, 'canyon_clash'))), ('divine', divine),
          ('stage', stage), ('patrol_claim', patrol_claim), ('rune', rune),
          ('grocery', grocery), ('friends', friends),   # Friends Send All right after Grocery (Nick 2026-12-02)
-         ('events', events), ('treasury', treasury), ('tribe_clash_packs', tribe_clash_packs), ('floating_realm_packs', floating_realm_packs), ('fishing_rewards', fishing_rewards), ('daily_mission', daily_mission),
+         # FR packs before events: the free pack is the Floating Realm banner's dot -> events' MANUAL on every account (11-16..12-03)
+         ('floating_realm_packs', floating_realm_packs),
+         ('events', events), ('treasury', treasury), ('tribe_clash_packs', tribe_clash_packs), ('fishing_rewards', fishing_rewards), ('daily_mission', daily_mission),
          ('weekly', weekly),   # Sundays only: the weekly-missions pass (Nick 2026-11-08)
          ('play_pass2', play_pass2),   # after the missions: re-check Play Pass red dots (Nick 2026-11-03)
          ('pet_count', pet_count)]     # Mon-Wed: read-only deployments count for the checklist (Nick 2026-11-18)
@@ -2081,6 +2093,7 @@ def main(argv):
             try: grab().resize((540, 960)).save(f'v_{name}.png')
             except Exception: pass                           # device gone (instance stopped)
             print(f'FAIL {name} ({time.time() - t0:.0f}s): {e} (screenshot {out}/v_{name}.png)', flush=True)
+            if 'LOGGED_OUT' in str(e): raise LoggedOut(name)   # no retry, no other step: the account is skipped
             ok = False
         if ok and NEXT and STAY.get(name) == NEXT: return ok   # the next step goes on from this screen
         if not home():
@@ -2129,8 +2142,13 @@ def main(argv):
     return 0
 
 
+class LoggedOut(Exception): pass
+
+
 if __name__ == '__main__':
-    r = main(sys.argv[1:])
+    try: r = main(sys.argv[1:])
+    except LoggedOut as e:
+        print(f'LOGGED OUT during {e}: Session expired - account skipped for this task, never logged back in (CLAUDE.md)'); r = 3
     if a := globals().get('ACCOUNT'):                    # dailies checklist from the game-day log (Nick 2026-11-11)
         subprocess.run([sys.executable, os.path.join(HERE, 'checklist.py'), str(GAME_DAY), a])
     sys.exit(r)

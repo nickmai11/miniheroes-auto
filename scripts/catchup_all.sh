@@ -46,7 +46,9 @@ while IFS='|' read -r i a name _; do
    e=$?; echo "$a exit $e ($(grep -m1 'LEFT FOR HELPER' "$W/$a.log" || tail -1 "$W/$a.log"))"
    if [ "$a" = kong ]; then   # done indicator: Kong's instance after Kong II, both clean
      # stale kong_ii.log of an earlier run read as "clean" when the switch failed -> done.sh on a skipped Kong II (11-22)
-     mkdir -p "$W/kong_ii"; rm -f "$W/kong_ii.log"; cd "$W/kong_ii" && with_kong_ii kong_ii
+     mkdir -p "$W/kong_ii"; rm -f "$W/kong_ii.log"
+     # daily.py exit 3 = Kong logged out (Session expired) -> Kong II skipped too (CLAUDE.md "Logged out")
+     if [ $e = 3 ]; then echo "kong_ii SKIPPED (Kong logged out)"; else cd "$W/kong_ii" && with_kong_ii kong_ii; fi
      grep -qx 'LEFT FOR HELPER: ' "$W/kong.log" && grep -qx 'LEFT FOR HELPER: ' "$W/kong_ii.log" && clean kong && clean kong_ii && "$HERE/done.sh" "$D"
    else [ $e = 0 ] && grep -qx 'LEFT FOR HELPER: ' "$W/$a.log" && clean "$a" && "$HERE/done.sh" "$D"; fi) </dev/null &   # stdin = the account list: a runner (adb) ate it, Kratos + Boudior never started (2026-11-27)
 done <<<"$pairs"

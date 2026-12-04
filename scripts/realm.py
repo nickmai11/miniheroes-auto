@@ -7,7 +7,7 @@
 # the best core, next floor -> kills or a Treasure Map (map strategy). Anything else -> exit 1 (v_realm.png).
 # Never taps the stamina "+" (gems). UNTESTED end-to-end (written 2026-11-03 from Kong's first run) - watch it.
 import datetime, os, re, sys, time
-from flow import Stop, find, grab, home, joined, main, ocr, tap_text, tap_wait, wait
+from flow import Stop, tap_banner, find, grab, home, joined, main, ocr, tap_text, tap_wait, wait
 
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 RESERVE = 5       # Treasure Maps kept for Thursday's F2->F3 re-entries
@@ -178,8 +178,7 @@ def run(account, max_floor=3):
         if not find(b, r'^Enter$'):                        # not on the event screen yet -> main screen banner
             # the banner column fills a few s after a boot (Kong 2026-11-05: read once at 04:32:07 -> STOP, the banner was
             # there on the stop screenshot; the round's stamina was lost) -> poll for it
-            b = wait(r'Floating Realm', 15, (600, 400, 1080, 900))
-            tap_wait(*find(b, r'Floating Realm', (600, 400, 1080, 900))); b = wait(r'^Enter$', 10)
+            tap_banner(r'Floating Realm', (600, 400, 1080, 900)); b = wait(r'^Enter$', 10)
         tap_text(r'^Enter$', boxes=b)
         b = wait(r'Stamina Cost', 15)
     start = re.search(r'Points: (-?\d+)', joined(b))

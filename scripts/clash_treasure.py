@@ -7,7 +7,7 @@
 # an opened one shows an item card instead.
 # Stops when keys < cost (never taps a chest then: no buy popups). Ends on the Tribe Clash screen. exit 1 -> v_clash_treasure.png.
 import re, time
-from flow import Stop, find, grab, joined, main, near, ocr, tap, tap_text, tap_wait, wait
+from flow import Stop, tap_banner, find, grab, joined, main, near, ocr, tap, tap_text, tap_wait, wait
 
 TILES = [(x, y) for y in (830, 1140, 1450) for x in (230, 540, 850)]
 
@@ -80,7 +80,7 @@ def run():
     b = ocr()
     if not find(b, r'Chieftain'):
         if not find(b, r'^Guess$', (900, 1800, 1080, 1920)):
-            tap_text(r'Tribe Clash', (680, 560, 1080, 680), wait(r'Tribe Clash', 10, (680, 560, 1080, 680)))                            # main-screen banner
+            tap_banner(r'Tribe Clash', (680, 560, 1080, 680))                            # main-screen banner
             wait(r'^Guess$', 10, (900, 1800, 1080, 1920))
         tap_wait(980, 1300); wait(r'Chieftain', 8)                                         # Treasure
     while floor_pass(): pass

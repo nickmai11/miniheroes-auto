@@ -8,7 +8,7 @@
 # Last: the Treasure keys (clash_treasure.py, Nick 2026-11-11). Ends on the main screen.
 import os, re, sys, time
 import clash_treasure, flow
-from flow import Stop, find, grab, joined, main, near, ocr, swipe, tap_text, tap_wait, wait
+from flow import Stop, tap_banner, find, grab, joined, main, near, ocr, swipe, tap_text, tap_wait, wait
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ALLIES = {l.split()[0] for l in open(os.path.join(HERE, '..', 'accounts', 'allies.txt')) if l.strip()[:1].isdigit()}   # server, then the tribe name (not read)
@@ -34,7 +34,7 @@ def run(want=''):
     b = ocr()
     if not find(b, r'will advance'):
         if not find(b, r'^Enter$'):
-            tap_text(r'Tribe Clash', (680, 560, 1080, 680), wait(r'Tribe Clash', 10, (680, 560, 1080, 680)))         # main-screen banner; wait: an Auto-close banner can cover it for a few s (Kong II 2026-11-26)
+            tap_banner(r'Tribe Clash', (680, 560, 1080, 680))         # main-screen banner; wait: an Auto-close banner can cover it for a few s (Kong II 2026-11-26)
             b = wait(r'^Enter$', 15)
         tap_text(r'^Enter$', boxes=b); b = wait(r'will advance', 10)
     own = re.search(r'S(\d{1,3})', ' '.join(t for x, y, w, h, t in b if y < 160 and x < 500))

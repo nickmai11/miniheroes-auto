@@ -9,7 +9,7 @@
 # 2026-11-05; shared with realm_guess.py, where the list has 16 tribes). Untested on a Tribe Clash list since.
 # Ends on the Tribe Clash screen, dialog closed. Tested on Cmajor 2026-10-29. exit 1 -> v_clash_guess.png.
 import re, sys, time
-from flow import Stop, find, joined, main, ocr, swipe, tap_text, tap_wait, wait
+from flow import Stop, tap_banner, find, joined, main, ocr, swipe, tap_text, tap_wait, wait
 
 SLOTS = {1: (390, 690), 2: (0, 390), 3: (690, 1080)}     # slot x ranges; names show at y~595 under each banner
 norm = lambda s: re.sub(r'[^a-z0-9]', '', s.lower())
@@ -25,7 +25,7 @@ def run(picks):
     boxes = ocr()
     if find(boxes, r'Please select a tribe'): return pick(boxes, picks)   # dialog already open (Guess shows under it)
     if not find(boxes, r'^Guess$', (900, 1800, 1080, 1920)):
-        tap_text(r'Tribe Clash', (680, 560, 1080, 680), wait(r'Tribe Clash', 10, (680, 560, 1080, 680)))   # main-screen banner
+        tap_banner(r'Tribe Clash', (680, 560, 1080, 680))   # main-screen banner
         boxes = wait(r'^Guess$', 10, (900, 1800, 1080, 1920))
     pick(open_guess(boxes), picks)
 

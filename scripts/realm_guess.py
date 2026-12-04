@@ -7,7 +7,7 @@
 # exit 1 -> v_realm_guess.png.
 import sys, time
 from clash_guess import SLOTS, pick
-from flow import Stop, find, joined, main, ocr, tap_wait, wait
+from flow import Stop, tap_banner, find, joined, main, ocr, tap_wait, wait
 
 BAND = (280, 760)                                           # banner area: a picked tribe's name shows there
 FR_BANNER = (600, 400, 1080, 900)
@@ -23,8 +23,7 @@ def run(picks):
     boxes = ocr()
     if not find(boxes, r'Please select a tribe'):
         if not find(boxes, r'^Guess$', (880, 1800, 1080, 1920)):          # main screen -> banner -> event screen
-            boxes = wait(r'Floating Realm', 15, FR_BANNER)
-            tap_wait(*find(boxes, r'Floating Realm', FR_BANNER)); boxes = wait(r'^Enter$|Match Result|Tap anywhere', 12)
+            tap_banner(r'Floating Realm', FR_BANNER); boxes = wait(r'^Enter$|Match Result|Tap anywhere', 12)
         for _ in range(3):                                   # "Match Result" ranking popup over the event screen (5 accounts 2026-11-05)
             if not find(boxes, r'Match Result|Tap anywhere to close'): break
             tap_wait(540, 1486); time.sleep(1); boxes = ocr()

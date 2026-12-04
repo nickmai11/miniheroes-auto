@@ -630,6 +630,9 @@ Mapped 2026-10-26 on Cmajor via ADB (device coords). All free.
 
 Mapped 2026-10-26 on Cmajor via ADB (device coords). Done = auto fishing started; leave it running.
 
+**New-record fish popup → Sell** (Nick, 2026-12-04): "Congratulations — <fish> <size>cm, Get N: Sell / Collect" stops
+Auto fishing until answered → tap **Sell**, then Start Auto again. Not scripted yet (open-issues "fishing: record fish").
+
 **No bait check, no bait swap** (Nick, 2026-11-29): fishing runs on whatever bait is in use. **Sunday, Lucky Star row
 needed** (the day's `weekly_review` plan = `stars`) → the `fishing` / `fishing_auto` steps don't open Fishing at all:
 `MANUAL … fishing left for Nick`, he swaps to Lucky Star and fishes himself. `fishing_rewards` still claims.
@@ -1423,6 +1426,11 @@ tribemates' spots show 2.7–4.9M. If Canyon defence uses the Storm lineup, step
 
 Mapped on Kong via ADB (device coords). Skill: `miniheroes-realm`. **Script:** `scripts/realm.py <account>` does all
 of this (untested end-to-end); by hand only on its exit 1.
+
+**Banner zoom after the game opens** (Nick, 2026-12-04; Floating Realm and Tribe Clash): with an event like puzzle, wish
+or treasure on (e.g. Autumn Quest), its banner first shows zoomed over all the banners with an **"✕ Auto-close N"**
+countdown for 3–5 s, then goes back to normal → wait until "Auto-close" is gone before tapping the fr / tc banner
+(`flow.tap_banner` polls it; its ✕ is never tapped — it can close under the tap).
 
 Schedule: Preparation Mon → **Battle Tue/Wed/Thu 10:00–22:00** (server time = UTC) → Claim Fri. Battlefield
 (declare war) opens 19:00. Stamina caps at 60 (regen +3 / ~15 min). It's reset to 30 at 05:00 Mon/Wed/Thu, so

@@ -44,7 +44,8 @@ lines to each game-day log; a Done line here that it doesn't check = a `checklis
 - `grocery` — **Grocery** — free chests show "Sold Out" (no Play Pass: after the 9 ad claims too); each config tile bought (or price > balance / sold out).
 - `friends` — **Friends** — after Send All no red gift icon on the visible rows (all grey).
 - `events` — **Events** — no red dot on any event hub tab (**Pet Arena, Golden Woods, 7777 Draws, Match Event, Weekly
-  Event**) and none on **Floating Realm** (Nick, 2026-11-03); Tribe Clash / Crystal Throne dots are excepted
+  Event**); Tribe Clash / Crystal Throne / Floating Realm banner dots are excepted (Floating Realm, Nick 2026-12-04: its
+  dot is Guess / Enter = the fr tasks, or the free pack = `floating_realm_packs`' own line)
   (`checklist.py`, 2026-11-14); the 7777 dot stays once the daily claims are ticked (ui-routine "Events").
 - `treasury` — **King's Treasury** — `DONE … keys 0` (or `SKIP no Golden Woods event`); point milestones with a red dot claimed.
 - `tribe_clash_packs` — Tribe Clash free Value Pack shows "Sold Out" (its event week).

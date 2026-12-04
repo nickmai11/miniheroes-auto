@@ -281,8 +281,20 @@ def wait(pattern, timeout=10, region=(0, 0, 1080, 1920)):
         boxes = ocr()
         if find(boxes, pattern, region): return boxes
         if tickets_full(boxes): raise Stop('MATCH_FULL: arena tickets spent, redo this step')
+        # mid-run auto-logout (Gambler 11-30, 12-01, 12-02; Pawn I 12-03): stop, don't wait out the timeout (CLAUDE.md "Logged out")
+        if re.search(r'Session expired', joined(boxes)): raise Stop('LOGGED_OUT: "Session expired, please log in again" - skip the account, never log back in')
         if time.time() - t0 > timeout: raise Stop(f'waited {timeout}s for {pattern!r}; screen: {joined(boxes)[:200]}')
         time.sleep(0.7)
+
+
+def tap_banner(pattern, region):
+    """Main-screen event banner (fr / tc). Right after the game opens, an event banner (Autumn Quest, puzzle, wish,
+    treasure) shows zoomed over all the banners with an "Auto-close N" countdown for 3-5 s, then shrinks back (Nick
+    2026-12-04, screenshot; Cmajor fr 12-02: the tap missed the event screen) -> poll until it's gone, never tap its X
+    (it can close under the tap and the tap lands on a banner)."""
+    t0 = time.time()
+    while re.search(r'Auto-close', joined(ocr())) and time.time() - t0 < 10: time.sleep(1)
+    return tap_text(pattern, region, wait(pattern, 15, region))
 
 
 def tap_text(pattern, region=(0, 0, 1080, 1920), boxes=None, settle=True):
