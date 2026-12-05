@@ -21,9 +21,11 @@ def norm(s):
     return ''.join(c for c in s if c.isalnum()).lower()
 
 
-def tribemate(name, roster):
+def tribemate(name, roster, short_skip=True):
     n = norm(name)
-    if len(n) < 2: return True  # unreadable -> treat as tribemate (the bot row still gets used)
+    if not n: return True  # no name read -> could be an own account: skip (the bot row still gets used)
+    # 1 char: skip only in non_tribemate mode; attack all attacks it (Kong II 12-05: '♠X♥' read 'X', 4 tickets went to bots - Nick)
+    if len(n) < 2: return short_skip
     for r in roster:
         if (len(r) >= 4 and (r in n or n in r)) or difflib.SequenceMatcher(None, n, r).ratio() >= 0.75:
             return True
@@ -106,7 +108,7 @@ def main(account):
         if tix == 0:
             tap_wait(972, 188); print(f'tickets 0 after {n} crashes; dialog closed'); return 0
         # topmost row: Crash, or Challenge below our CP — no Crash preference (Nick, 2026-11-04)
-        pick = next(((y, f'{nm} {cp}k {p}pts', k) for y, k, nm, cp, p in rows[:-1] if ok(k, cp) and near_pts(p) and not tribemate(nm, roster)), None)
+        pick = next(((y, f'{nm} {cp}k {p}pts', k) for y, k, nm, cp, p in rows[:-1] if ok(k, cp) and near_pts(p) and not tribemate(nm, roster, mode != 'all')), None)
         if not pick:  # the last row (bot) can be cut off (Knight II: 6 rows; Knight I 2026-11-06: 4 shields hid a Crash bot) -> always scroll to the bottom first
             swipe(540, 1500, 540, 900); time.sleep(1)
             d = read_dialog(); rows = d[1] if d else []
