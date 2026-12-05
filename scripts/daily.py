@@ -1692,7 +1692,7 @@ def events(cfg):
     """Event hub (1st banner) bottom tabs with a red dot. Scripted: Wish Festival sign-in/gift, Weekly Event Free
     Benefits, Match Event milestones, 7777 daily Claim, Golden Woods Exploration Quest claims. Other tabs with a dot -> MANUAL. Never Again / Open All / draws / Tribe Clash (its dot never clears)."""
     tap_wait(896, 340); wait(r'Match|Weekly', 10, (0, 1760, 1080, 1920))
-    out, left = [], []
+    out, left, failed = [], [], {}
     autumn_quest.grocery = None
     time.sleep(1.5); tabs = hub_tabs()
     # The SELECTED tab hides its own red dot and the hub opens on the last-used tab, so that tab was always skipped
@@ -1761,7 +1761,7 @@ def events(cfg):
                 tap_wait(410, 240); time.sleep(1); out.append(f'weekly free x{claim_yellow(r"Free Benefits")}')
             else: left.append(tab)
         except Stop as e:                                # one tab failing left every later tab uncollected, unreported (Kong 2026-11-20)
-            left.append(f'{tab} not collected ({str(e)[:70]})'); print(f'    {tab}: {e}', flush=True)
+            failed[tab] = str(e)[:70]; print(f'    {tab}: {e}', flush=True)   # a leftover only if its dot is still up (below)
             if not home(): raise
             tap_wait(896, 340); wait(r'Match|Weekly', 10, (0, 1760, 1080, 1920)); time.sleep(1.5)
 
@@ -1780,7 +1780,10 @@ def events(cfg):
         tap_wait(tabs[t], 1840); time.sleep(1.2)
         final = {k: v or d for (k, v), d in zip(final.items(), read().values())}
     # 7777's tab dot is sticky like its banner's once the 15 daily Claims are ticked (only "Again" left; Cmajor 2026-11-30)
-    left += [t for t, d in final.items() if d and t not in ('golden_woods', 'six_floor', '7777', 'autumn_quest') and t not in left]
+    sticky = ('golden_woods', 'six_floor', '7777', 'autumn_quest')
+    # a tab whose claim wasn't confirmed (popup missed) but whose dot is gone = redeemed, not a leftover (Nick 2026-12-05: Kong Wish Merchant)
+    left += [f'{t} not collected ({m})' for t, m in failed.items() if final.get(t) or t in sticky]
+    left += [t for t, d in final.items() if d and t not in sticky and t not in left and t not in failed]
     if not home(): raise Stop('lost the main screen after the event hub')
     if autumn_quest.grocery:                             # Autumn Quest grocery piece not done (Nick 2026-12-04)
         need, last = autumn_quest.grocery; got = aq_grocery(need); out.append(f'aq grocery buys x{got} of {need} needed')
