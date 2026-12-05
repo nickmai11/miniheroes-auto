@@ -24,6 +24,6 @@ missions:
     min_order_rewards: 3
   divine_weapon: true
   patrol:
-    max_gem_price: 0   # no paid Speed Patrol (patrol.py needs the key even with --claim-only)
+    max_diamonds: 0 # top Speed Patrol price: 0 = free only, 50 = Free, Free, 50; 100+ never (patrol.py)
     claim_all: true
   relic_shovel_buys: [80]   # skill default; Nick ran "relic slanesh" after being told it buys 80 (2026-11-15)

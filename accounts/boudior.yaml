@@ -44,8 +44,7 @@ missions:
   divine_weapon: true
   adventure_stage: 3
   patrol:
-    speed_patrol: until_100 # keep buying until the price shows 100 gems, then stop
-    max_gem_price: 50
+    max_diamonds: 50 # top Speed Patrol price: 0 = free only, 50 = Free, Free, 50; 100+ never (patrol.py)
     claim_all: true
   rune_synthesis: 1
   grocery_free_chests: true

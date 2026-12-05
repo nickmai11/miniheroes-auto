@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Patrol: Claim All, then Speed Patrol while the price is Free or <= patrol.max_gem_price (never the 100 one).
+# Patrol: Claim All, then Speed Patrol while the price is Free or <= patrol.max_diamonds (never the 100 one).
 # --weekly-100: ONE more at exactly 100 gems - the Sunday weekly pass, Speed Patrol row at 14/15 (Nick 2026-11-29).
 # usage: D=<serial> scripts/patrol.py <account> [--claim-only | --weekly-100]     (main screen must be open)
 # The Tip shows "(Remaining chances today: N)" and a price button (Free / 50 / 100 …), both read with OCR before
@@ -23,7 +23,7 @@ def tip():
 
 def run(account, claim_only=False, weekly100=False):
     cfg = open(os.path.join(HERE, '..', 'accounts', account + '.yaml')).read()
-    cap = int(re.search(r'patrol:(?:\n\s+.*)*?\n\s+max_gem_price:\s*(\d+)', cfg).group(1))
+    cap = int(re.search(r'patrol:(?:\n\s+.*)*?\n\s+max_diamonds:\s*(\d+)', cfg).group(1))
     tap_wait(983, 1463)                                   # patrol bag -> Loot dialog
     wait(r'Speed Patrol', 8)
     p = find(ocr(), r'Claim All')                         # Claim All FIRST, then the extra Speed Patrols (Nick, 2026-10-31)
