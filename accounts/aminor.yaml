@@ -45,8 +45,8 @@ missions:
   divine_weapon: true
   adventure_stage: 3
   patrol:
-    speed_patrol: free_only # max_gem_price 0 = only the free Speed Patrols
-    max_gem_price: 0
+    speed_patrol: until_100 # Speed Patrols up to the 50-gem one (Nick 2026-12-05: all accounts)
+    max_gem_price: 50 # Nick 2026-12-05: all accounts
     claim_all: true
   rune_synthesis: 1
   grocery_free_chests: true
