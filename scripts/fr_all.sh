@@ -45,7 +45,7 @@ while IFS='|' read -r i a name _; do
    # Kong II once Kong is done, then back to Kong (CLAUDE.md "Kong II"); stabilize.py exit 0 = that account's ID on screen
    if [ "$a" = kong ]; then
      cd "$W/kong"
-     . "$HERE/kong_ii.sh"; with_kong_ii run kong_ii
+     . "$HERE/kong2.sh"; with_kong2 run kong2
    fi) </dev/null &   # stdin = the account list: a run's adb ate it -> Kratos + Boudior never started (2026-12-03)
 done <<<"$pairs"
 wait

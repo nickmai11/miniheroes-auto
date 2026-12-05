@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Clear the start-up event popups until the bare main screen shows (Nick, 2026-10-28: "stable" = no popup).
 # usage: D=<serial> [NAME=<mumu instance> | ACCOUNT=<account>] scripts/stabilize.py   (boot.sh passes NAME; game past the Start button)
-# ACCOUNT (Nick 2026-11-17): the account the instance must be on - Kong II shares Kong's instance, so ACCOUNT=kong_ii
+# ACCOUNT (Nick 2026-11-17): the account the instance must be on - Kong II shares Kong's instance, so ACCOUNT=kong2
 # switches it to S288 and ACCOUNT=kong back to S220; exit 0 then = that account's ID was read on screen.
 # Account check (Nick, 2026-10-31): the ID top-right must be the account file's game_id; else switch with
 # ☰ -> Settings -> Server -> the "S<server>" row -> Confirm (Kong reopened on S288 MRKONG II instead of S220).
