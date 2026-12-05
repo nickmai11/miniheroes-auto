@@ -21,11 +21,11 @@ def norm(s):
     return ''.join(c for c in s if c.isalnum()).lower()
 
 
-def tribemate(name, roster, short_skip=True):
+def tribemate(name, roster, unreadable_skip=True):
     n = norm(name)
-    if not n: return True  # no name read -> could be an own account: skip (the bot row still gets used)
-    # 1 char: skip only in non_tribemate mode; attack all attacks it (Kong II 12-05: '♠X♥' read 'X', 4 tickets went to bots - Nick)
-    if len(n) < 2: return short_skip
+    # name unreadable (empty / 1 char): skip only in non_tribemate mode; attack all attacks the row - the name only guards Nick's own
+    # accounts, none of which reads that short (Kong II 12-05: '♠X♥' read 'X' then '' -> 6 tickets went to bots - Nick)
+    if len(n) < 2: return unreadable_skip
     for r in roster:
         if (len(r) >= 4 and (r in n or n in r)) or difflib.SequenceMatcher(None, n, r).ratio() >= 0.75:
             return True
