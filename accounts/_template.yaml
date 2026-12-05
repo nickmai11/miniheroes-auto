@@ -1,4 +1,19 @@
 # Copy to accounts/<name>.yaml. Every mission the runner (scripts/daily.py) should do needs its key here.
+#
+# DIAMOND SPENDING - every path that can spend diamonds (checked 2026-12-05). Keep this list current.
+# Set per account (keys below):
+#   land_of_trials        top price per dungeon (0 = free sweeps only; 80 / 160 / 240)
+#   min_order_rewards     fishing: present = buys refresh-scroll packs, 50 diamonds each, as needed (no total cap)
+#   max_diamonds          Speed Patrol top price (0 = free only; 50 = Free, Free, 50)
+#   floating_realm_packs  support 80, motivation 400 diamonds (value / joy = Stargems)
+#   relic_shovel_buys     each listed price once a day ([] = none)
+# NOT in this file - fixed in the script, the same on every account (on-hold accounts too):
+#   Ancient Ruins Search          up to 50 diamonds        scripts/ruins.py SEARCH_CAP
+#   Autumn Quest grocery piece    items up to 90 diamonds  scripts/daily.py AQ_GROCERY_MAX
+#   Sunday weekly pass            1 Speed Patrol at 100    scripts/patrol.py --weekly-100 (off: weekly_skip_until)
+#   Fishing scroll packs          at most 10 per order row scripts/daily.py refresh_row()
+# Never diamonds: grocery_buy (shop coins), Tribe Clash / shop / Play Pass freebies, veins (stops at the buy popup),
+# gear / divinity (gold).
 account:
   name: Example
   mumu_instance: Example
