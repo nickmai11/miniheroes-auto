@@ -53,7 +53,7 @@ missions:
     tribe: [12]
     ruins: [4]
     realm: [2] # red stone x1000
-    tundra: [2] # Nick 2026-12-02
+    tundra: [] # Nick 2026-12-02
   floating_realm_packs: [free] # diamonds on hold (Nick 2026-11-30), was [free, support]
   relic_shovel_buys: [] # diamonds on hold (Nick 2026-11-30), was [80]
   weekly_skip_until: 2026-12-07 # no Sunday weekly pass this week (Nick 2026-12-05)
