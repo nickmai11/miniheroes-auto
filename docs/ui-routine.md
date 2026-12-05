@@ -1105,6 +1105,8 @@ Gate of Darkness → `gate`; Challenged the Tower → `tower` (incl. the chest-l
 
 ## Weekly Missions (Sunday pass) — mapped on Kong 2026-11-08, device coords
 
+`weekly_skip_until: YYYY-MM-DD` in an account file = both Sunday steps (`weekly_review`, `weekly`) say `SKIP weekly off until …` before that game day (Pawn II until 2026-12-07 — Nick 2026-12-05); the Daily Mission step still claims its Weekly tab.
+
 The Mission popup's **Weekly** tab (same popup as Daily Mission, tab `(778,1688)`): 22 rows × 10 points, chests 45 / 90 /
 135 / 180. `accounts/weekly.yaml` = Nick's list, priority top-down, `do: false` = never. Rows 7–22 are the daily routine
 scaled up; the four rows nothing else produces:

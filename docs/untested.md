@@ -4,6 +4,7 @@ Pre-flight (dailies skill): rows whose Test isn't `passive:` → test on ONE acc
 
 | Added | Change | Test (where) | Pass = |
 | --- | --- | --- | --- |
+| 12-05 | `daily.py` `weekly_off()`: `weekly_skip_until` in an account file → `weekly_review` + `weekly` SKIP before that day (Pawn II 2026-12-07). Offline: 12-06 skips, 12-13 runs, Kong none | passive: Sunday 12-06 dailies / catch-up on Pawn II | Pawn II log `SKIP weekly off until 2026-12-07`; other accounts run their weekly pass |
 | 12-05 | `arena.py` `tribemate()`: an unreadable name (empty / 1 char; `♠X♥` read `X` then ``) is attacked in `attack: all` mode (was skipped → Kong II 6 tickets to bots); non_tribemate unchanged. Offline asserts pass | next arena on an `attack: all` account with X in the list (Kong II) | `challenge 'X …'` / `crash 'X …'` line instead of `(last row)` while X qualifies |
 | 12-04 | `daily.py`: an account's `catchup_steps` run in their written order (Aminor, Gambler: ruins → veins_forge → relic, Nick 12-04); was the `CATCHUP` order. Offline: order check | passive: next catch-up | Aminor/Gambler log: `ruins` line before `veins_forge`, `relic` last |
 | 12-04 | `ruins.py`: Mysterious Cave matched on `Mysterious C` (OCR read `Mysterious Covc` → `not a ruin floor`, Aminor 12-04) | passive: next ruins run that enters a cave | `Mysterious Cave: … tiles tapped` line, no `not a ruin floor … Mysterious` |

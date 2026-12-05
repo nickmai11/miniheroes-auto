@@ -1908,10 +1908,17 @@ def stars_needed():
     return GAME_DAY.weekday() == 6 and os.path.exists(plan) and open(plan).read().strip() == 'stars'
 
 
+def weekly_off(cfg):
+    """`weekly_skip_until: YYYY-MM-DD` in the account file = no Sunday weekly pass before that game day (Pawn II, Nick 2026-12-05)."""
+    m = re.search(r'weekly_skip_until:\s*(\d{4}-\d\d-\d\d)', cfg)
+    return f'SKIP weekly off until {m[1]} (account file)' if m and str(GAME_DAY) < m[1] else None
+
+
 def weekly_review(cfg):
     """Sunday catch-up, FIRST step (Nick 2026-11-08): read the Weekly tab and decide whether the Lucky Star row is needed -
     i.e. the other open doable rows cannot close the gap to 180 by themselves. Needed -> today's fishing steps skip (STARS)."""
     if GAME_DAY.weekday() != 6: return 'SKIP not Sunday'
+    if off := weekly_off(cfg): return off
     pts, rows = weekly_read(); tap_wait(972, 238)
     prog = lambda key: next(((d, t) for name, (d, t) in rows.items() if re.search(key, name)), None)
     open_rows = [mid for mid, do in weekly_list() if do and (p := prog(WEEKLY_KEY[mid])) and p[0] < p[1]]
@@ -1973,6 +1980,7 @@ def weekly(cfg):
     Wishes; claim; still under 180 -> the deferred rows in list order (Statue Level Up; the Lucky Star row = MANUAL, left
     for Nick) and claim again. Rows the daily steps produce can't be pushed past their daily caps -> listed as short."""
     if GAME_DAY.weekday() != 6: return 'SKIP not Sunday'
+    if off := weekly_off(cfg): return off
     pts, rows = weekly_read()                             # the Mission popup stays open: closed only to go and do a row
     prog = lambda key: next(((d, t) for name, (d, t) in rows.items() if re.search(key, name)), None)
     out, short, deferred, away = [f'{pts} pts, {len(rows)} rows read'], [], [], False   # away: a row took us off the popup

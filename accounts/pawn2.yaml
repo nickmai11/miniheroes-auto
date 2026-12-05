@@ -56,6 +56,7 @@ missions:
     tundra: [2] # Nick 2026-12-02
   floating_realm_packs: [free] # diamonds on hold (Nick 2026-11-30), was [free, support]
   relic_shovel_buys: [] # diamonds on hold (Nick 2026-11-30), was [80]
+  weekly_skip_until: 2026-12-07 # no Sunday weekly pass this week (Nick 2026-12-05)
   pet_arena: # Nick 2026-11-18: 2 random sprites on every account (Kong keeps 1)
     strategy: stamina_order
     order: random
